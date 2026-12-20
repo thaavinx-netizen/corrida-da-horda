@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- three little soldiers running forward -->
+    <path android:fillColor="#FFFFFF" android:pathData="M54,30a7,7 0,1 1,0 14a7,7 0,1 1,0 -14zM46,46h16l-2,22h-12z"/>
+    <path android:fillColor="#FFE3C7" android:pathData="M36,42a5.5,5.5 0,1 1,0 11a5.5,5.5 0,1 1,0 -11zM30,55h12l-1.5,17h-9z"/>
+    <path android:fillColor="#FFE3C7" android:pathData="M72,42a5.5,5.5 0,1 1,0 11a5.5,5.5 0,1 1,0 -11zM66,55h12l-1.5,17h-9z"/>
+    <path android:fillColor="#1D2440" android:pathData="M28,76h52v4h-52z"/>
+</vector>

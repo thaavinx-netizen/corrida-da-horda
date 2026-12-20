@@ -1,0 +1,45 @@
+name: Gerar APK
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', 'build.gradle', 'settings.gradle', 'gradle.properties', '.github/workflows/apk.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.14.3' }
+      - name: Chave de assinatura
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_PASSWORD" ]; then
+            printf '%s' "$KEYSTORE_PASSWORD" > "$RUNNER_TEMP/pw"
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in app/horda.jks.enc \
+              -out "$RUNNER_TEMP/horda.jks" -pass file:"$RUNNER_TEMP/pw"
+            rm "$RUNNER_TEMP/pw"
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/horda.jks" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Sem o segredo KEYSTORE_PASSWORD: APK assinado com chave de teste."
+          fi
+      - name: Compilar
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: gradle :app:assembleRelease --no-daemon
+      - name: Publicar APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk corrida-da-horda.apk
+          gh release delete apk --yes --cleanup-tag || true
+          gh release create apk corrida-da-horda.apk --title "Corrida da Horda (APK)" \
+            --notes "Instale uma vez. O jogo se atualiza sozinho pelo site; só baixe de novo se eu avisar." --latest
+      - uses: actions/upload-artifact@v4
+        with: { name: corrida-da-horda-apk, path: corrida-da-horda.apk }

@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Corrida da Horda</title>
+<meta name="claude:search" content="Protótipo de jogo 3D no navegador no estilo dos anúncios de jogos mobile: você controla um pequeno exército de guerreiras em pixel art que corre por uma pista e atira sozinho numa horda vermelha. Arraste para a esquerda ou direita para escolher portões que somam, multiplicam ou tiram soldados, e derrote um chefe gigante no fim de cada fase. Visual low poly colorido, parecido com jogos de corrida de multidão e atiradores de horda.">
+<meta name="theme-color" content="#8fd3ff">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#8fd3ff;font-family:"Baloo 2",system-ui,sans-serif;color:#1d2440;-webkit-user-select:none;user-select:none;touch-action:none;overscroll-behavior:none}
+canvas{display:block;width:100vw;height:100vh}
+#hud{position:fixed;inset:0;pointer-events:none}
+#top{position:absolute;top:12px;left:12px;right:12px;display:flex;align-items:center;gap:12px}
+#lvl{background:#fff;border-radius:14px;padding:2px 14px;font-weight:800;font-size:20px;box-shadow:0 4px 0 #0002}
+#fs{pointer-events:auto;font-size:16px;min-height:40px;padding:4px 14px;border-radius:14px;background:#fff;color:#1d2440;box-shadow:0 4px 0 #0002}
+#fs:active{box-shadow:0 1px 0 #0002}
+#prog{flex:1;height:16px;background:#ffffff99;border-radius:10px;overflow:hidden;box-shadow:0 3px 0 #0002;max-width:520px}
+#prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2f7bff,#47c3ff);border-radius:10px}
+#boss{position:absolute;top:52px;left:50%;transform:translateX(-50%);width:min(420px,80vw);display:none;text-align:center;font-weight:800;color:#fff;text-shadow:0 2px 0 #0005}
+#boss div{height:18px;background:#0003;border-radius:10px;overflow:hidden;border:3px solid #fff}
+#boss i{display:block;height:100%;width:100%;background:#ff3d5a}
+#count{position:absolute;transform:translate(-50%,-100%);background:#2f7bff;color:#fff;font-weight:800;font-size:22px;padding:0 12px;border-radius:12px;border:3px solid #fff;box-shadow:0 4px 0 #0003;white-space:nowrap}
+.fx{position:absolute;transform:translate(-50%,-50%);font-weight:800;font-size:40px;color:#fff;-webkit-text-stroke:2px #1d2440;paint-order:stroke;text-shadow:0 4px 0 #0004;white-space:nowrap}
+#hint{position:absolute;bottom:8%;left:50%;transform:translateX(-50%);background:#1d2440cc;color:#fff;padding:6px 18px;border-radius:14px;font-weight:600;font-size:17px;transition:opacity .6s;text-align:center;width:max-content;max-width:90vw}
+.ov{position:fixed;inset:0;display:grid;place-items:center;background:#1d244055;padding:16px}
+.ov[hidden]{display:none}
+.card{background:#fff;border-radius:28px;padding:28px 32px;text-align:center;max-width:420px;width:100%;box-shadow:0 10px 0 #0003}
+.card h1{font-size:48px;line-height:1.05;margin:0 0 8px;color:#2f7bff}
+.card h2{font-size:36px;line-height:1.05;margin:0 0 8px}
+.card p{margin:0 0 20px;font-size:17px}
+button{font:800 22px "Baloo 2",system-ui,sans-serif;border:0;border-radius:18px;padding:10px 34px;min-height:52px;color:#fff;background:#ff9f1c;box-shadow:0 6px 0 #c46f00;cursor:pointer}
+button:active{transform:translateY(4px);box-shadow:0 2px 0 #c46f00}
+button:focus-visible{outline:4px solid #2f7bff;outline-offset:3px}
+small{display:block;margin-top:14px;color:#6a7190;font-size:14px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">
+  <div id="top"><div id="lvl">Fase 1</div><div id="prog"><i></i></div><button id="fs" aria-label="Tela cheia">⛶</button></div>
+  <div id="boss">CHEFÃO<div><i></i></div></div>
+  <div id="count">5</div>
+  <div id="hint">Arraste (ou use ← →) para mover. Passe pelos portões azuis!</div>
+</div>
+<div class="ov" id="menu"><div class="card">
+  <h1>Corrida da Horda</h1>
+  <p>Seu exército atira sozinho. Escolha os portões certos para crescer e derrote o chefão no fim da fase.</p>
+  <button id="play">Jogar</button>
+  <small>Protótipo simples, só com formas geométricas.</small>
+</div></div>
+<div class="ov" id="end" hidden><div class="card">
+  <h2 id="endT">Fase concluída!</h2>
+  <p id="endP"></p>
+  <button id="endB">Próxima fase</button>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const ROAD = 5, SZ = 2, MAXU = 400, SPEED = 9;
+
+// ---------- cena ----------
+const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#8fd3ff');
+scene.fog = new THREE.Fog('#8fd3ff', 45, 100);
+const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 200);
+
+scene.add(new THREE.HemisphereLight('#ffffff', '#6fb35a', 0.8));
+const sun = new THREE.DirectionalLight('#fff3d6', 0.85);
+sun.position.set(-10, 22, 6);
+sun.target.position.set(0, 0, -10);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 30, bottom: -30, near: 1, far: 70 });
+scene.add(sun, sun.target);
+
+const mat = (color, extra) => new THREE.MeshStandardMaterial(Object.assign({ color, flatShading: true, roughness: 0.75 }, extra));
+
+// chão e pista
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), mat('#7cd36b'));
+ground.rotation.x = -Math.PI / 2; ground.position.set(0, -0.02, -80); ground.receiveShadow = true;
+scene.add(ground);
+
+const rc = document.createElement('canvas'); rc.width = 128; rc.height = 128;
+{ const g = rc.getContext('2d');
+  g.fillStyle = '#d9c9ab'; g.fillRect(0, 0, 128, 128);
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 6, 128); g.fillRect(122, 0, 6, 128);
+  g.fillStyle = '#fff7e6'; g.fillRect(60, 0, 8, 64); }
+const roadTex = new THREE.CanvasTexture(rc);
+roadTex.wrapS = roadTex.wrapT = THREE.RepeatWrapping; roadTex.repeat.set(1, 25);
+const road = new THREE.Mesh(new THREE.PlaneGeometry(ROAD * 2, 200), new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.9 }));
+road.rotation.x = -Math.PI / 2; road.position.set(0, 0, -80); road.receiveShadow = true;
+scene.add(road);
+for (const s of [-1, 1]) {
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.35, 200), mat('#ff8fab'));
+  wall.position.set(s * (ROAD + 0.2), 0.17, -80); wall.castShadow = wall.receiveShadow = true;
+  scene.add(wall);
+}
+
+// árvores que passam
+const trees = [];
+const trunkG = new THREE.CylinderGeometry(0.15, 0.2, 0.8, 6); trunkG.translate(0, 0.4, 0);
+const leafG = new THREE.ConeGeometry(0.9, 1.8, 7); leafG.translate(0, 1.6, 0);
+const bushG = new THREE.IcosahedronGeometry(0.8, 0); bushG.translate(0, 0.5, 0);
+const trunkM = mat('#9b6a43'), leafMs = [mat('#2fb36a'), mat('#4cc46d'), mat('#1f9e5a')], bushM = mat('#ffb3c7');
+for (let i = 0; i < 44; i++) {
+  const t = new THREE.Group();
+  if (i % 4 === 3) { const b = new THREE.Mesh(bushG, bushM); b.castShadow = true; t.add(b); }
+  else { const a = new THREE.Mesh(trunkG, trunkM), b = new THREE.Mesh(leafG, leafMs[i % 3]); a.castShadow = b.castShadow = true; t.add(a, b); }
+  const side = i % 2 ? 1 : -1;
+  t.position.set(side * rnd(6.5, 18), 0, rnd(-110, 15));
+  t.scale.setScalar(rnd(0.8, 1.5));
+  scene.add(t); trees.push(t);
+}
+
+// ---------- multidões (instanciadas) ----------
+const bodyG = new THREE.CylinderGeometry(0.2, 0.27, 0.55, 8); bodyG.translate(0, 0.3, 0);
+const headG = new THREE.SphereGeometry(0.2, 10, 8); headG.translate(0, 0.78, 0);
+function crowd(max, color) {
+  const m = mat(color);
+  const b = new THREE.InstancedMesh(bodyG, m, max), h = new THREE.InstancedMesh(headG, m, max);
+  for (const x of [b, h]) { x.castShadow = true; x.frustumCulled = false; x.count = 0; x.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(x); }
+  return { b, h };
+}
+const blue = crowd(MAXU, '#2f7bff'), red = crowd(300, '#ff3d5a');
+const dummy = new THREE.Object3D();
+function put(c, i, x, y, z, s, ry) {
+  dummy.position.set(x, y, z); dummy.scale.setScalar(s); dummy.rotation.set(0, ry, 0); dummy.updateMatrix();
+  c.b.setMatrixAt(i, dummy.matrix); c.h.setMatrixAt(i, dummy.matrix);
+}
+function flush(c, n) { c.b.count = c.h.count = n; c.b.instanceMatrix.needsUpdate = c.h.instanceMatrix.needsUpdate = true; }
+
+// soldados do jogador: sprite do PixelLab (guerreira de cabelo laranja, animação de corrida, 8 quadros)
+const SOLDIER_PNG = 'data:image/png;base64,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', SF = 8;
+const soldierImg = new Image(), squad = [];
+const soldierG = new THREE.PlaneGeometry(0.76, 1.2); soldierG.translate(0, 0.6, 0);
+for (let f = 0; f < SF; f++) {
+  const tx = new THREE.Texture(soldierImg);
+  tx.magFilter = tx.minFilter = THREE.NearestFilter; tx.generateMipmaps = false;
+  tx.repeat.set(1 / SF, 1); tx.offset.set(f / SF, 0);
+  const m = new THREE.InstancedMesh(soldierG, new THREE.MeshBasicMaterial({ map: tx, alphaTest: 0.5, side: THREE.DoubleSide }), MAXU);
+  m.frustumCulled = false; m.count = 0; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(m); squad.push(m);
+}
+soldierImg.onload = () => squad.forEach(m => { m.material.map.needsUpdate = true; });
+soldierImg.src = SOLDIER_PNG;
+const shadowG = new THREE.CircleGeometry(0.24, 12); shadowG.rotateX(-Math.PI / 2); shadowG.scale(1, 1, 0.6);
+const shadows = new THREE.InstancedMesh(shadowG, new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.25, depthWrite: false }), MAXU);
+shadows.frustumCulled = false; shadows.count = 0; shadows.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(shadows);
+const sCount = new Array(SF).fill(0);
+
+// balas
+const bullets = new THREE.InstancedMesh(new THREE.SphereGeometry(0.1, 6, 4), new THREE.MeshBasicMaterial({ color: '#ffd23f' }), 400);
+bullets.frustumCulled = false; bullets.count = 0; scene.add(bullets);
+// partículas
+const parts = new THREE.InstancedMesh(new THREE.BoxGeometry(0.16, 0.16, 0.16), new THREE.MeshBasicMaterial(), 500);
+parts.frustumCulled = false; parts.count = 0; parts.setColorAt(0, new THREE.Color()); scene.add(parts);
+
+// chefão
+const bossM = mat('#d7263d', { emissive: '#000000' });
+const boss3d = new THREE.Group();
+{ const b = new THREE.Mesh(bodyG, bossM), h = new THREE.Mesh(headG, bossM);
+  const crownM = mat('#ffd23f');
+  b.castShadow = h.castShadow = true; boss3d.add(b, h);
+  for (let k = 0; k < 5; k++) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.18, 4), crownM); const a = k / 5 * Math.PI * 2; c.position.set(Math.cos(a) * 0.14, 1.02, Math.sin(a) * 0.14); boss3d.add(c); }
+  const eyeM = new THREE.MeshBasicMaterial({ color: '#fff' });
+  for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 4), eyeM); e.position.set(s * 0.08, 0.82, 0.18); boss3d.add(e); }
+}
+boss3d.scale.setScalar(3.4); boss3d.visible = false; scene.add(boss3d);
+
+// ---------- estado ----------
+let state = 'menu', level = 1, n = 5, squadX = 0, targetX = 0, dist = 0, levelLen = 0, nextGate = 0, nextWave = 0;
+let enemyHp = 1, waveSize = 8, fireT = 0, shake = 0, t = 0, endT = 0, boss = null;
+const ux = new Float32Array(MAXU), uz = new Float32Array(MAXU);
+let enemies = [], shots = [], ps = [], gates = [];
+
+const hot = window.claude && window.claude.hot;
+hot && hot.snapshot && hot.snapshot(() => ({ level }));
+
+const R = () => 0.36 * Math.sqrt(n) + 0.35;
+const fx = i => Math.cos(i * 2.39996) * 0.36 * Math.sqrt(i);
+const fz = i => Math.sin(i * 2.39996) * 0.36 * Math.sqrt(i) * 0.8;
+
+function startLevel(L) {
+  level = L; n = 5; squadX = targetX = 0; dist = 0; fireT = 0; endT = 0;
+  levelLen = 240 + 40 * L; nextGate = 22; nextWave = 10;
+  enemyHp = 1 + Math.floor((L - 1) / 2); waveSize = 5 + L * 3;
+  for (let i = 0; i < MAXU; i++) { ux[i] = 0; uz[i] = SZ; }
+  enemies = []; shots = [];
+  for (const g of gates) scene.remove(g.grp);
+  gates = []; boss = null; boss3d.visible = false;
+  $('boss').style.display = 'none';
+  $('lvl').textContent = 'Fase ' + L;
+  state = 'play';
+}
+
+// ---------- portões ----------
+function gateTex(text, good) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = good ? 'rgba(47,123,255,.8)' : 'rgba(255,61,90,.8)'; g.fillRect(0, 0, 256, 128);
+  g.strokeStyle = '#fff'; g.lineWidth = 8; g.strokeRect(4, 4, 248, 120);
+  g.fillStyle = '#fff'; g.font = '800 78px "Baloo 2", Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(text, 128, 74);
+  return new THREE.CanvasTexture(c);
+}
+const postG = new THREE.BoxGeometry(0.22, 2.8, 0.22), postM = mat('#ffffff');
+const panelG = new THREE.PlaneGeometry(4.5, 2);
+function randOp(good) {
+  if (good) return Math.random() < 0.55 ? { op: '+', v: 5 + Math.floor(Math.random() * 4) * 5 } : { op: 'x', v: Math.random() < 0.8 ? 2 : 3 };
+  return Math.random() < 0.6 ? { op: '−', v: 3 + Math.floor(Math.random() * 10) } : { op: '÷', v: 2 };
+}
+function spawnGate() {
+  const both = Math.random() < 0.35;
+  let a = randOp(true), b = randOp(both);
+  if (Math.random() < 0.5) [a, b] = [b, a];
+  const grp = new THREE.Group(), sides = [];
+  [a, b].forEach((o, k) => {
+    const x = k ? 2.5 : -2.5, good = o.op === '+' || o.op === 'x';
+    const p = new THREE.Mesh(panelG, new THREE.MeshBasicMaterial({ map: gateTex(o.op + o.v, good), transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+    p.position.set(x, 1.6, 0); grp.add(p);
+    sides.push({ o, p, good });
+  });
+  for (const x of [-4.85, 0, 4.85]) { const m = new THREE.Mesh(postG, postM); m.position.set(x, 1.4, 0); m.castShadow = true; grp.add(m); }
+  grp.position.z = -88; scene.add(grp);
+  gates.push({ grp, sides, done: false, pop: 0, pick: null });
+}
+function applyOp(o) {
+  const before = n;
+  if (o.op === '+') n += o.v; else if (o.op === 'x') n *= o.v; else if (o.op === '−') n -= o.v; else n = Math.ceil(n / o.v);
+  n = Math.max(0, Math.min(MAXU, n));
+  for (let i = before; i < n; i++) { ux[i] = squadX + rnd(-0.3, 0.3); uz[i] = SZ + rnd(-0.3, 0.3); }
+}
+
+// ---------- efeitos ----------
+const colRed = new THREE.Color('#ff3d5a'), colBlue = new THREE.Color('#2f7bff'), colYel = new THREE.Color('#ffd23f'), colWhite = new THREE.Color('#ffffff');
+function burst(x, y, z, col, k, pow = 1) {
+  for (let i = 0; i < k && ps.length < 500; i++)
+    ps.push({ x, y, z, vx: rnd(-4, 4) * pow, vy: rnd(3, 8) * pow, vz: rnd(-4, 4) * pow, life: rnd(0.4, 0.8), max: 0.8, col });
+}
+const v3 = new THREE.Vector3();
+function screen(x, y, z) { v3.set(x, y, z).project(camera); return [(v3.x * 0.5 + 0.5) * innerWidth, (-v3.y * 0.5 + 0.5) * innerHeight]; }
+const floats = [];
+function floatText(txt, x, y, z, color) {
+  const d = document.createElement('div'); d.className = 'fx'; d.textContent = txt; d.style.color = color;
+  $('hud').appendChild(d); floats.push({ d, x, y, z, life: 1 });
+}
+
+// ---------- controles ----------
+let drag = false, lastX = 0;
+const keys = {};
+$('c').addEventListener('pointerdown', e => { drag = true; lastX = e.clientX; });
+addEventListener('pointermove', e => { if (!drag) return; targetX += (e.clientX - lastX) / innerWidth * ROAD * 2.8; lastX = e.clientX; });
+addEventListener('pointerup', () => drag = false);
+addEventListener('pointercancel', () => drag = false);
+addEventListener('keydown', e => { keys[e.key] = true; });
+addEventListener('keyup', e => { keys[e.key] = false; });
+
+function full() {
+  const d = document, el = d.documentElement;
+  try {
+    if (d.fullscreenElement || d.webkitFullscreenElement) return;
+    const p = (el.requestFullscreen || el.webkitRequestFullscreen).call(el, { navigationUI: 'hide' });
+    p && p.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('portrait').catch(() => {})).catch(() => {});
+  } catch (e) {}
+}
+$('fs').addEventListener('click', () => {
+  const d = document;
+  if (d.fullscreenElement) { try { d.exitFullscreen(); } catch (e) {} } else full();
+});
+$('play').addEventListener('click', () => {
+  if (matchMedia('(pointer: coarse)').matches) full();
+  $('menu').hidden = true; startLevel(level);
+  $('hint').style.opacity = 1; setTimeout(() => $('hint').style.opacity = 0, 4500);
+});
+$('endB').addEventListener('click', () => { if (matchMedia('(pointer: coarse)').matches) full(); $('end').hidden = true; startLevel(state === 'won' ? level + 1 : level); });
+
+function finish(won) {
+  state = won ? 'won' : 'dead';
+  $('endT').textContent = won ? 'Fase ' + level + ' concluída!' : 'Seu exército caiu!';
+  $('endP').textContent = won ? 'Você venceu o chefão com ' + n + ' soldados de pé.' : 'A horda venceu na fase ' + level + '. Tente escolher outros portões.';
+  $('endB').textContent = won ? 'Próxima fase' : 'Tentar de novo';
+  setTimeout(() => $('end').hidden = false, 700);
+}
+
+// ---------- laço ----------
+function resize() {
+  const w = innerWidth, h = innerHeight, a = w / h;
+  renderer.setSize(w, h, false);
+  camera.aspect = a; camera.fov = a < 0.8 ? 68 : 55; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
+  const playing = state === 'play';
+  const ws = playing || state === 'menu' ? SPEED : SPEED * 0.3;
+
+  // mundo rolando
+  roadTex.offset.y += ws * dt / 8;
+  for (const tr of trees) { tr.position.z += ws * dt; if (tr.position.z > 16) tr.position.z -= 126; }
+
+  if (playing) {
+    const dir = (keys.ArrowRight || keys.d || keys.D ? 1 : 0) - (keys.ArrowLeft || keys.a || keys.A ? 1 : 0);
+    targetX += dir * 11 * dt;
+    const lim = Math.max(0, ROAD - R() - 0.1);
+    targetX = Math.max(-lim, Math.min(lim, targetX));
+    squadX += (targetX - squadX) * Math.min(1, dt * 12);
+
+    dist += SPEED * dt;
+    if (!boss && dist < levelLen) {
+      if (dist >= nextGate) { spawnGate(); nextGate += 36; }
+      if (dist >= nextWave) {
+        const cx = rnd(-3.2, 3.2), k = waveSize + Math.floor(Math.random() * 4);
+        for (let i = 0; i < k && enemies.length < 300; i++)
+          enemies.push({ x: Math.max(-4.6, Math.min(4.6, cx + rnd(-1.8, 1.8))), z: -88 - rnd(0, 5), hp: enemyHp, ph: Math.random() * 6 });
+        nextWave += rnd(13, 20);
+      }
+    }
+    if (!boss && dist >= levelLen + 40) {
+      boss = { x: 0, z: -70, hp: 120 + 90 * level, max: 120 + 90 * level, atk: 0, flash: 0 };
+      boss.hp = boss.max; boss3d.visible = true; $('boss').style.display = 'block';
+    }
+
+    // tiros
+    fireT -= dt;
+    while (fireT < 0 && n > 0) {
+      fireT += 0.09;
+      const k = Math.min(n, 22);
+      for (let j = 0; j < k && shots.length < 400; j++) { const i = Math.floor(Math.random() * n); shots.push({ x: ux[i], z: uz[i] - 0.3, life: 1.15 }); }
+    }
+  }
+
+  // balas e acertos
+  for (let s = shots.length - 1; s >= 0; s--) {
+    const b = shots[s]; b.z -= 38 * dt; b.life -= dt;
+    let hit = b.life <= 0;
+    if (!hit) for (const e of enemies) {
+      if (e.hp > 0 && (e.x - b.x) ** 2 + (e.z - b.z) ** 2 < 0.3) { e.hp--; hit = true; if (e.hp <= 0) burst(e.x, 0.5, e.z, colRed, 7); break; }
+    }
+    if (!hit && boss && boss.hp > 0 && Math.abs(b.x - boss.x) < 1.5 && Math.abs(b.z - boss.z) < 1) {
+      boss.hp--; boss.flash = 0.08; hit = true; if (Math.random() < 0.3) burst(b.x, 1.5, boss.z + 0.8, colYel, 1, 0.5);
+      if (boss.hp <= 0) { burst(boss.x, 2, boss.z, colRed, 90, 2); burst(boss.x, 2, boss.z, colYel, 50, 2); shake = 1; boss3d.visible = false; $('boss').style.display = 'none'; finish(true); }
+    }
+    if (hit) shots.splice(s, 1);
+  }
+  enemies = enemies.filter(e => e.hp > 0);
+
+  // inimigos andando
+  const r = R();
+  for (const e of enemies) {
+    e.z += (playing ? SPEED + 2.5 : 1) * dt;
+    if (playing && e.z > -25) e.x += Math.sign(squadX - e.x) * Math.min(Math.abs(squadX - e.x), 1.4 * dt);
+    if (playing && n > 0 && e.z > SZ - r - 0.2 && e.z < SZ + r && Math.abs(e.x - squadX) < r + 0.2) {
+      e.hp = 0; n--; burst(e.x, 0.5, e.z, colRed, 5); burst(squadX, 0.5, SZ, colBlue, 5); shake = Math.max(shake, 0.25);
+    }
+    if (e.z > 10) e.hp = 0;
+  }
+  enemies = enemies.filter(e => e.hp > 0);
+
+  // chefão
+  if (boss && boss.hp > 0) {
+    if (playing) {
+      const stopZ = SZ - r - 1.3;
+      if (boss.z < stopZ) boss.z = Math.min(stopZ, boss.z + 4.5 * dt);
+      else { boss.atk -= dt; if (boss.atk <= 0) { boss.atk = 0.45; const k = Math.min(n, 2 + level); n -= k; burst(squadX, 0.6, SZ - r, colBlue, 10); shake = 0.6; } }
+      boss.x += (squadX - boss.x) * Math.min(1, dt * 1.2);
+    }
+    boss.flash -= dt;
+    bossM.emissive.set(boss.flash > 0 ? '#ff8a8a' : '#000000');
+    boss3d.position.set(boss.x, Math.abs(Math.sin(t * 5)) * 0.25, boss.z);
+    boss3d.rotation.y = Math.sin(t * 2) * 0.15;
+    $('boss').querySelector('i').style.width = (boss.hp / boss.max * 100) + '%';
+  }
+
+  // portões
+  for (let g = gates.length - 1; g >= 0; g--) {
+    const G = gates[g], before = G.grp.position.z;
+    G.grp.position.z += ws * dt;
+    if (playing && !G.done && before < SZ && G.grp.position.z >= SZ) {
+      G.done = true;
+      const side = G.sides[squadX < 0 ? 0 : 1];
+      G.pick = side; G.pop = 1;
+      applyOp(side.o);
+      floatText(side.o.op + side.o.v, squadX, 2.4, SZ, side.good ? '#bfe0ff' : '#ffc2cc');
+      burst(side.p.position.x, 1.6, G.grp.position.z, side.good ? colBlue : colRed, 18);
+      burst(side.p.position.x, 1.6, G.grp.position.z, colWhite, 10);
+      for (const s of G.sides) if (s !== side) s.p.material.opacity = 0.25;
+    }
+    if (G.pick) { G.pop = Math.max(0, G.pop - dt * 3); G.pick.p.scale.setScalar(1 + G.pop * 0.25); G.pick.p.material.opacity = 0.3 + G.pop * 0.7; }
+    if (G.grp.position.z > 14) {
+      scene.remove(G.grp); G.sides.forEach(s => { s.p.material.map.dispose(); s.p.material.dispose(); });
+      gates.splice(g, 1);
+    }
+  }
+
+  if (playing && n <= 0) { n = 0; burst(squadX, 0.5, SZ, colBlue, 30, 1.5); finish(false); }
+
+  // desenhar exército
+  for (let i = 0; i < n; i++) {
+    ux[i] += (squadX + fx(i) - ux[i]) * Math.min(1, dt * 8);
+    uz[i] += (SZ + fz(i) - uz[i]) * Math.min(1, dt * 8);
+  }
+  sCount.fill(0);
+  for (let i = 0; i < n; i++) {
+    const f = ((Math.floor(t * 12) + i * 3) % SF + SF) % SF;
+    dummy.position.set(ux[i], 0, uz[i]); dummy.quaternion.copy(camera.quaternion); dummy.scale.setScalar(1); dummy.updateMatrix();
+    squad[f].setMatrixAt(sCount[f]++, dummy.matrix);
+    dummy.position.set(ux[i], 0.02, uz[i]); dummy.rotation.set(0, 0, 0); dummy.updateMatrix();
+    shadows.setMatrixAt(i, dummy.matrix);
+  }
+  squad.forEach((m, f) => { m.count = sCount[f]; m.instanceMatrix.needsUpdate = true; });
+  shadows.count = n; shadows.instanceMatrix.needsUpdate = true;
+  enemies.forEach((e, i) => put(red, i, e.x, Math.abs(Math.sin(t * 12 + e.ph)) * 0.1, e.z, 1 + 0.18 * (e.hp - 1), 0));
+  flush(red, enemies.length);
+
+  shots.forEach((b, i) => { dummy.position.set(b.x, 0.55, b.z); dummy.scale.set(1, 1, 2.2); dummy.rotation.set(0, 0, 0); dummy.updateMatrix(); bullets.setMatrixAt(i, dummy.matrix); });
+  bullets.count = shots.length; bullets.instanceMatrix.needsUpdate = true;
+
+  for (let i = ps.length - 1; i >= 0; i--) {
+    const p = ps[i]; p.vy -= 20 * dt; p.x += p.vx * dt; p.y = Math.max(0.08, p.y + p.vy * dt); p.z += (p.vz + ws * 0.5) * dt; p.life -= dt;
+    if (p.life <= 0) ps.splice(i, 1);
+  }
+  ps.forEach((p, i) => { dummy.position.set(p.x, p.y, p.z); dummy.scale.setScalar(p.life / p.max); dummy.rotation.set(p.life * 9, p.life * 7, 0); dummy.updateMatrix(); parts.setMatrixAt(i, dummy.matrix); parts.setColorAt(i, p.col); });
+  parts.count = ps.length; parts.instanceMatrix.needsUpdate = true; if (parts.instanceColor) parts.instanceColor.needsUpdate = true;
+
+  // câmera
+  shake = Math.max(0, shake - dt * 2.5);
+  const portrait = innerWidth / innerHeight < 0.8;
+  camera.position.set(squadX * 0.35 + (Math.random() - 0.5) * shake, (portrait ? 13 : 9.5) + (Math.random() - 0.5) * shake, portrait ? 13 : 10.5);
+  camera.lookAt(squadX * 0.25, 0, -8);
+
+  renderer.render(scene, camera);
+
+  // HUD
+  const c = $('count');
+  c.style.display = playing && n > 0 ? 'block' : 'none';
+  if (playing) { const [sx, sy] = screen(squadX, 1.3, SZ - r); c.style.left = sx + 'px'; c.style.top = sy + 'px'; c.textContent = n; }
+  $('prog').firstElementChild.style.width = Math.min(100, dist / (levelLen + 40) * 100) + '%';
+  for (let i = floats.length - 1; i >= 0; i--) {
+    const f = floats[i]; f.life -= dt; f.y += dt * 1.5;
+    const [sx, sy] = screen(f.x, f.y, f.z);
+    f.d.style.left = sx + 'px'; f.d.style.top = sy + 'px'; f.d.style.opacity = Math.min(1, f.life * 2);
+    f.d.style.transform = 'translate(-50%,-50%) scale(' + (1 + Math.max(0, f.life - 0.8) * 2) + ')';
+    if (f.life <= 0) { f.d.remove(); floats.splice(i, 1); }
+  }
+
+  requestAnimationFrame(frame);
+}
+
+function boot(d) { level = (d && d.level) || 1; if (level > 1) $('play').textContent = 'Jogar fase ' + level; requestAnimationFrame(frame); }
+hot && hot.ready ? hot.ready(boot) : boot(hot && hot.data);
+}
+</script>
+</body>
+</html>
