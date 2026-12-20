@@ -4,5 +4,5 @@
         <item name="android:windowBackground">@color/sky</item>
     </style>
     <color name="sky">#8FD3FF</color>
-    <color name="icon_bg">#FF8A3D</color>
+    <color name="icon_bg">#3F8F3A</color>
 </resources>
