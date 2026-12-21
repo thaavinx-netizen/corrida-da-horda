@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Hordex</title>
-<meta name="claude:search" content="Hordex, jogo 3D no navegador no estilo dos anúncios de jogos mobile com um toque de tower defense: um exército de besteiros 3D de capuz verde dispara flechas sozinho numa horda de goblins, kobolds, gnolls e trolls que desce correndo pela pista. Os soldados ganhos nos portões se fundem em besteiros cada vez maiores. Arraste para mirar; cada inimigo que passa tira uma vida. Derrote o chefão orc no fim de cada fase. Céu, castelo no horizonte e cenário em pixel art.">
+<meta name="claude:search" content="Hordex, jogo 3D no navegador no estilo dos anúncios de jogos mobile com um toque de tower defense: um exército de besteiros 3D de capuz verde dispara flechas sozinho numa horda de goblins, kobolds, gnolls e trolls que desce correndo em filas por 5 zonas da pista. Os soldados ganhos nos portões se fundem em besteiros cada vez maiores. Arraste para mirar; cada inimigo que passa tira uma vida. Derrote o chefão orc no fim de cada fase. Céu, castelo no horizonte e cenário em pixel art.">
 <meta name="theme-color" content="#2f8ffc">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -186,11 +186,13 @@ const ground = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), mat('#7cd36b'))
 ground.rotation.x = -Math.PI / 2; ground.position.set(0, -0.02, -80); ground.receiveShadow = true;
 scene.add(ground);
 
-const rc = document.createElement('canvas'); rc.width = 128; rc.height = 128;
-{ const g = rc.getContext('2d');
-  g.fillStyle = '#d9c9ab'; g.fillRect(0, 0, 128, 128);
-  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 6, 128); g.fillRect(122, 0, 6, 128);
-  g.fillStyle = '#fff7e6'; g.fillRect(60, 0, 8, 64); }
+// 5 zonas lado a lado: cada fila de monstros desce por uma delas
+const ZONAS = 5, zonaX = z => (z - (ZONAS - 1) / 2) * (ROAD * 2 / ZONAS);
+const rc = document.createElement('canvas'); rc.width = 320; rc.height = 128;
+{ const g = rc.getContext('2d'), w = 320 / ZONAS;
+  for (let z = 0; z < ZONAS; z++) { g.fillStyle = z % 2 ? '#a08a62' : '#8d7751'; g.fillRect(z * w, 0, w, 128); }
+  g.fillStyle = '#e9dcbd'; for (let z = 1; z < ZONAS; z++) g.fillRect(z * w - 2, 0, 4, 64);
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 8, 128); g.fillRect(312, 0, 8, 128); }
 const roadTex = new THREE.CanvasTexture(rc);
 roadTex.wrapS = roadTex.wrapT = THREE.RepeatWrapping; roadTex.repeat.set(1, 25);
 const road = new THREE.Mesh(new THREE.PlaneGeometry(ROAD * 2, 200), new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.9 }));
@@ -429,6 +431,32 @@ const MAXLIVES = 15; let lives = MAXLIVES, enemyHp = 1, waveSize = 8, fireT = 0,
 const ux = new Float32Array(MAXU), uz = new Float32Array(MAXU);
 let enemies = [], shots = [], ps = [], gates = [];
 
+// ---------- filas de monstros ----------
+// Uma rodada abre 1 zona (2 a partir da fase 3, até 3 a partir da fase 6). Quando as filas acabam, a próxima rodada usa outras zonas.
+let filas = [], zonasAntes = [];
+const ENV = SPEED + 3, maxZonas = L => L < 3 ? 1 : L < 6 ? 2 : 3;
+function novaRodada() {
+  const q = 1 + Math.floor(Math.random() * maxZonas(level)), total = waveSize + Math.floor(Math.random() * 4);
+  const todas = [...Array(ZONAS).keys()].sort(() => Math.random() - 0.5);
+  const livres = todas.filter(z => !zonasAntes.includes(z)).concat(todas.filter(z => zonasAntes.includes(z)));
+  zonasAntes = livres.slice(0, q);
+  filas = zonasAntes.map((z, i) => ({ z, k: Math.ceil(total / q), at: dist + i * 5 }));
+}
+function novoTipo() {
+  const maxT = Math.min(ETYPES.length - 1, level), r0 = Math.random();
+  return r0 < 0.55 ? 0 : r0 < 0.85 ? Math.min(maxT, 2) : Math.min(maxT, 2 + Math.floor(Math.random() * (maxT - 1)));
+}
+function soltaFilas() {
+  if (!filas.length) { if (dist < nextWave) return; novaRodada(); }
+  for (const f of filas) while (f.k > 0 && dist >= f.at) {
+    const ty = novoTipo(), hp = ETYPES[ty].hp + (enemyHp - 1);
+    if (enemies.length < 300) enemies.push({ x: zonaX(f.z), z: -88 + (dist - f.at) * ENV / SPEED, hp, max: hp, ph: Math.random() * 6, k: ty });
+    f.k--; f.at += (1.9 + (ETYPES[ty].h - 1.4)) * SPEED / ENV; // distância até o próximo da fila
+  }
+  filas = filas.filter(f => f.k > 0);
+  if (!filas.length) nextWave = dist + rnd(5, 8);
+}
+
 const hot = window.claude && window.claude.hot;
 hot && hot.snapshot && hot.snapshot(() => ({ level }));
 
@@ -439,7 +467,8 @@ function startLevel(L) {
   levelLen = 240 + 40 * L; nextGate = 22; nextWave = 10;
   enemyHp = 1 + Math.floor((L - 1) / 2); waveSize = 5 + L * 3;
   for (let i = 0; i < MAXU; i++) { ux[i] = 0; uz[i] = SZ; }
-  enemies = []; corpses = []; shots = []; lives = MAXLIVES; $('livesN').textContent = lives;
+  makeUnits(); // a formação já precisa existir no primeiro tiro
+  filas = []; zonasAntes = []; enemies = []; corpses = []; shots = []; lives = MAXLIVES; $('livesN').textContent = lives;
   for (const g of gates) scene.remove(g.grp);
   gates = []; boss = null; boss3d.visible = false;
   $('boss').style.display = 'none';
@@ -597,24 +626,14 @@ function frame(now) {
   if (playing) {
     const dir = (keys.ArrowRight || keys.d || keys.D ? 1 : 0) - (keys.ArrowLeft || keys.a || keys.A ? 1 : 0);
     targetX += dir * 11 * dt;
-    const lim = Math.max(0, ROAD - R() - 0.1);
+    const lim = Math.max(3.4, ROAD - R() - 0.1);
     targetX = Math.max(-lim, Math.min(lim, targetX));
     squadX += (targetX - squadX) * Math.min(1, dt * 12);
 
     dist += SPEED * dt;
     if (!boss && dist < levelLen) {
       if (dist >= nextGate) { spawnGate(); nextGate += 36; }
-      if (dist >= nextWave) {
-        const cx = rnd(-3.2, 3.2), k = waveSize + Math.floor(Math.random() * 4);
-        for (let i = 0; i < k && enemies.length < 300; i++)
-          {
-            const maxT = Math.min(ETYPES.length - 1, level), r0 = Math.random();
-            const ty = r0 < 0.55 ? 0 : r0 < 0.85 ? Math.min(maxT, 2) : Math.min(maxT, 2 + Math.floor(Math.random() * (maxT - 1)));
-            const hp = ETYPES[ty].hp + (enemyHp - 1);
-            enemies.push({ x: Math.max(-4.6, Math.min(4.6, cx + rnd(-1.8, 1.8))), z: -88 - rnd(0, 6), hp, max: hp, ph: Math.random() * 6, k: ty });
-          }
-        nextWave += rnd(13, 20);
-      }
+      soltaFilas();
     }
     if (!boss && dist >= levelLen + 40) {
       boss = { x: 0, z: -70, hp: 120 + 90 * level, max: 120 + 90 * level, atk: 0, flash: 0 };
@@ -654,7 +673,7 @@ function frame(now) {
   // inimigos andando
   const r = R();
   for (const e of enemies) {
-    e.z += (playing ? SPEED + 3 : 1) * dt; // correm rua abaixo, sem mudar de faixa
+    e.z += (playing ? ENV : 1) * dt; // correm rua abaixo, sem mudar de faixa
     if (playing && n > 0 && e.z > SZ - r - 0.2 && e.z < SZ + r && Math.abs(e.x - squadX) < r + 0.2) {
       e.hp = 0; n--;
       if (e.k === 0) corpses.push({ x: e.x, z: e.z, t: 0.6, mode: 'smash', dir: 1 }); // golpe com a clava, depois some
@@ -719,7 +738,7 @@ function frame(now) {
   // desenhar exército
   const U = makeUnits();
   for (let i = 0; i < U; i++) {
-    ux[i] += (squadX + px[i] - ux[i]) * Math.min(1, dt * 8);
+    ux[i] += (Math.max(-4.6, Math.min(4.6, squadX + px[i])) - ux[i]) * Math.min(1, dt * 8);
     uz[i] += (SZ + pz[i] - uz[i]) * Math.min(1, dt * 8);
   }
   BEST.draw(U, dt);
