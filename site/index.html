@@ -201,7 +201,7 @@ function crowd(max, color) {
 const blue = crowd(MAXU, '#2f7bff');
 // inimigos: goblin e kobold vermelho (PixelLab), virados para a câmera
 const ENK = ['goblin', 'goblin', 'kobold'], enemyMs = ENK.map(k => {
-  const m = new THREE.InstancedMesh(plane(k, 1.4), spriteM(k), 300);
+  const m = new THREE.InstancedMesh(plane(k, 1.4 * 1.2), spriteM(k), 300);
   m.frustumCulled = false; m.count = 0; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(m); return m;
 });
 const enShadows = new THREE.InstancedMesh(shadowGE(), new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.25, depthWrite: false }), 300);
@@ -218,7 +218,7 @@ function flush(c, n) { c.b.count = c.h.count = n; c.b.instanceMatrix.needsUpdate
 // soldados do jogador: sprite do PixelLab (guerreira de cabelo laranja, animação de corrida, 8 quadros)
 const SOLDIER_PNG = 'data:image/png;base64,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', SF = 8;
 const soldierImg = new Image(), squad = [];
-const soldierG = new THREE.PlaneGeometry(0.76, 1.2); soldierG.translate(0, 0.6, 0);
+const soldierG = new THREE.PlaneGeometry(0.76 * 1.2, 1.2 * 1.2); soldierG.translate(0, 0.6 * 1.2, 0); // escala 1.2
 for (let f = 0; f < SF; f++) {
   const tx = new THREE.Texture(soldierImg);
   tx.magFilter = tx.minFilter = THREE.NearestFilter; tx.generateMipmaps = false;
@@ -243,7 +243,7 @@ parts.frustumCulled = false; parts.count = 0; parts.setColorAt(0, new THREE.Colo
 
 // chefão
 const bossM = spriteM('orc');
-const boss3d = new THREE.Group(), bossSpr = new THREE.Mesh(plane('orc', 1.35), bossM);
+const boss3d = new THREE.Group(), bossSpr = new THREE.Mesh(plane('orc', 1.35 * 1.2), bossM);
 { const sh = new THREE.Mesh(shadowGE(), new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.3, depthWrite: false }));
   sh.scale.set(2.2, 1, 2.2); sh.position.y = 0.01; boss3d.add(sh, bossSpr); }
 boss3d.scale.setScalar(3.4); boss3d.visible = false; scene.add(boss3d);
