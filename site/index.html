@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Hordex</title>
-<meta name="claude:search" content="Hordex, jogo 3D no navegador no estilo dos anúncios de jogos mobile: um pequeno exército de guerreiras em pixel art corre por uma pista e dispara flechas sozinho numa horda de goblins e kobolds parados no caminho. Arraste para mirar e escolher portões azuis que somam ou multiplicam soldados e evitar os vermelhos, e derrote um chefão orc no fim de cada fase. Céu com sol, nuvens e pássaros, castelo no horizonte e árvores, pedras e cercas em pixel art; parecido com jogos de corrida de multidão e atiradores de horda.">
+<meta name="claude:search" content="Hordex, jogo 3D no navegador no estilo dos anúncios de jogos mobile com um toque de tower defense: um pequeno exército de guerreiras em pixel art dispara flechas sozinho numa horda de goblins e kobolds que desce correndo pela pista em linha reta. Arraste para mirar; cada inimigo que passa tira uma vida. Escolha portões azuis que somam ou multiplicam soldados e derrote um chefão orc no fim de cada fase. Céu com sol, nuvens e pássaros, castelo no horizonte e cenário em pixel art.">
 <meta name="theme-color" content="#2f8ffc">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -19,6 +19,7 @@ canvas{display:block;width:100vw;height:100vh}
 #lvl{background:#fff;border-radius:14px;padding:2px 14px;font-weight:800;font-size:20px;box-shadow:0 4px 0 #0002}
 #fs{pointer-events:auto;font-size:16px;min-height:40px;padding:4px 14px;border-radius:14px;background:#fff;color:#1d2440;box-shadow:0 4px 0 #0002}
 #fs:active{box-shadow:0 1px 0 #0002}
+#lives{display:flex;align-items:center;gap:4px;background:#fff;border-radius:14px;padding:2px 12px 2px 8px;font-weight:800;font-size:20px;box-shadow:0 4px 0 #0002;transition:transform .15s}#lives img{width:24px;height:24px;image-rendering:pixelated}#lives.hit{transform:scale(1.25);background:#ffd6dc}
 #prog{flex:1;height:16px;background:#ffffff99;border-radius:10px;overflow:hidden;box-shadow:0 3px 0 #0002;max-width:520px}
 #prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2f7bff,#47c3ff);border-radius:10px}
 #boss{position:absolute;top:52px;left:50%;transform:translateX(-50%);width:min(420px,80vw);display:none;text-align:center;font-weight:800;color:#fff;text-shadow:0 2px 0 #0005}
@@ -42,7 +43,7 @@ small{display:block;margin-top:14px;color:#6a7190;font-size:14px}
 <body>
 <canvas id="c"></canvas>
 <div id="hud">
-  <div id="top"><div id="lvl">Fase 1</div><div id="prog"><i></i></div><button id="fs" aria-label="Tela cheia">⛶</button></div>
+  <div id="top"><div id="lvl">Fase 1</div><div id="lives"><img id="heartI" alt=""><b id="livesN">10</b></div><div id="prog"><i></i></div><button id="fs" aria-label="Tela cheia">⛶</button></div>
   <div id="boss">CHEFÃO<div><i></i></div></div>
   <div id="count">5</div>
   <div id="hint">Arraste (ou use ← →) para mover. Passe pelos portões azuis!</div>
@@ -100,6 +101,7 @@ for (const k in ASSETS) {
   im.onload = () => { tx.needsUpdate = true; }; im.src = ASSETS[k].src;
   TEX[k] = tx; IMG[k] = im;
 }
+document.getElementById('heartI').src = ASSETS.coracao.src;
 const aspect = k => ASSETS[k].w / ASSETS[k].h;
 // plano apoiado na base, com altura h
 function plane(k, h) { const g = new THREE.PlaneGeometry(h * aspect(k), h); g.translate(0, h / 2, 0); return g; }
@@ -248,7 +250,7 @@ boss3d.scale.setScalar(3.4); boss3d.visible = false; scene.add(boss3d);
 
 // ---------- estado ----------
 let state = 'menu', level = 1, n = 5, squadX = 0, targetX = 0, dist = 0, levelLen = 0, nextGate = 0, nextWave = 0;
-let enemyHp = 1, waveSize = 8, fireT = 0, shake = 0, t = 0, endT = 0, boss = null;
+const MAXLIVES = 15; let lives = MAXLIVES, enemyHp = 1, waveSize = 8, fireT = 0, shake = 0, t = 0, endT = 0, boss = null;
 const ux = new Float32Array(MAXU), uz = new Float32Array(MAXU);
 let enemies = [], shots = [], ps = [], gates = [];
 
@@ -264,7 +266,7 @@ function startLevel(L) {
   levelLen = 240 + 40 * L; nextGate = 22; nextWave = 10;
   enemyHp = 1 + Math.floor((L - 1) / 2); waveSize = 5 + L * 3;
   for (let i = 0; i < MAXU; i++) { ux[i] = 0; uz[i] = SZ; }
-  enemies = []; shots = [];
+  enemies = []; shots = []; lives = MAXLIVES; $('livesN').textContent = lives;
   for (const g of gates) scene.remove(g.grp);
   gates = []; boss = null; boss3d.visible = false;
   $('boss').style.display = 'none';
@@ -381,10 +383,17 @@ function bossBoom(x, z) {
   for (let i = 0; i < 12; i++) sfx(i % 4 ? 'moeda' : 'gema', x + rnd(-2, 2), rnd(1.5, 3), z + 1, i % 4 ? 0.7 : 0.8, rnd(0.8, 1.3), rnd(3, 7), 0, rnd(-3, 3));
   sfx('pilha', x, 0.8, z + 1.5, 1.4, 1.4, 1.2, 0.2);
 }
-function finish(won) {
+function loseLife(x) {
+  if (state !== 'play') return;
+  lives = Math.max(0, lives - 1); $('livesN').textContent = lives;
+  const L = $('lives'); L.classList.add('hit'); setTimeout(() => L.classList.remove('hit'), 180);
+  floatText('-1', x, 1.6, SZ + 1.5, '#ff5c74'); shake = Math.max(shake, 0.35);
+  if (lives <= 0) finish(false, true);
+}
+function finish(won, noLives) {
   state = won ? 'won' : 'dead';
-  $('endT').textContent = won ? 'Fase ' + level + ' concluída!' : 'Seu exército caiu!';
-  $('endP').textContent = won ? 'Você venceu o chefão com ' + n + ' soldados de pé.' : 'A horda venceu na fase ' + level + '. Tente escolher outros portões.';
+  $('endT').textContent = won ? 'Fase ' + level + ' concluída!' : (noLives ? 'Suas vidas acabaram!' : 'Seu exército caiu!');
+  $('endP').textContent = won ? 'Você venceu o chefão com ' + n + ' soldados de pé.' : (noLives ? 'Inimigos demais passaram por você na fase ' + level + '. Mire melhor na horda!' : 'A horda venceu na fase ' + level + '. Tente escolher outros portões.');
   $('endB').textContent = won ? 'Próxima fase' : 'Tentar de novo';
   setTimeout(() => $('end').hidden = false, 700);
 }
@@ -460,10 +469,11 @@ function frame(now) {
   // inimigos andando
   const r = R();
   for (const e of enemies) {
-    e.z += ws * dt;
+    e.z += (playing ? SPEED + 3 : 1) * dt; // correm rua abaixo, sem mudar de faixa
     if (playing && n > 0 && e.z > SZ - r - 0.2 && e.z < SZ + r && Math.abs(e.x - squadX) < r + 0.2) {
       e.hp = 0; n--; burst(e.x, 0.5, e.z, colRed, 4); burst(squadX, 0.5, SZ, colBlue, 4); sfx('exM', e.x, 0.6, e.z, 1, 0.3); shake = Math.max(shake, 0.25);
     }
+    if (playing && !e.past && e.z > SZ + r + 0.6) { e.past = true; loseLife(e.x); }
     if (e.z > 10) e.hp = 0;
   }
   enemies = enemies.filter(e => e.hp > 0);
