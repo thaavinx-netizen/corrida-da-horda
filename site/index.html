@@ -86,14 +86,25 @@ button.off{background:#d5daea;color:#5c6176;box-shadow:none}.x{position:absolute
 .itens .foto{width:100%;height:76px;object-fit:contain;display:block}.itens .foto.fl{height:46px;image-rendering:pixelated}
 .itens small{font-size:14px;font-weight:600;color:#5c6176}.itens small.gold{font-weight:800;color:#1d2440;gap:4px}.itens small img{width:16px;height:16px}
 #compra{position:sticky;bottom:0;width:100%;margin-top:14px;font-size:19px;padding:8px 12px}#compra:disabled{background:#d5daea;color:#5c6176;box-shadow:none}
+/* melhorias da partida */
+#escolha{z-index:3}#escolha .card{padding:22px 16px}#escolha h2{font-size:29px}#escolha .sub{margin-bottom:14px}
+#cartas{display:grid;gap:10px}
+#cartas button{display:flex;align-items:center;gap:14px;width:100%;min-height:84px;padding:10px 14px;text-align:left;background:#eef2fb;color:#1d2440;box-shadow:0 5px 0 #b4bbd0;font-size:20px;line-height:1.15}
+#cartas button:active{box-shadow:0 1px 0 #b4bbd0}#cartas small{display:block;margin-top:2px;font-size:15px;font-weight:600;line-height:1.25;color:#5c6176}
+#cartas em{font-style:normal;font-size:14px;background:#1d2440;color:#fff;border-radius:8px;padding:0 8px;margin-left:8px;white-space:nowrap}
+.mi{display:grid;place-items:center;flex:none;width:56px;height:56px;border-radius:14px}.mi svg{width:38px;height:38px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#mel{position:absolute;left:12px;top:94px;display:grid;gap:6px}#mel div{position:relative}#mel .mi{width:34px;height:34px;border-radius:10px;border:2px solid #fff}#mel .mi svg{width:24px;height:24px}
+#mel b{position:absolute;left:26px;top:16px;min-width:20px;padding:0 4px;border-radius:10px;background:#1d2440;color:#fff;font-size:14px;line-height:20px;text-align:center}
+#prog{position:relative}#prog u{position:absolute;top:2px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#ffd23f;border:2px solid #1d2440}#prog u.foi{background:#fff;opacity:.6}
 @media (prefers-reduced-motion:reduce){.no.atual button{animation:none}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="hud">
-  <div id="top"><div id="lvl">Fase 1</div><div id="lives"><svg width="22" height="22" viewBox="0 0 24 24" fill="#2f7bff" stroke="#1d2440" stroke-width="2" stroke-linejoin="round" role="img" aria-label="Defesa"><path d="M12 2l8 3v6c0 5.500-3.500 9-8 11-4.500-2-8-5.500-8-11V5z"/></svg><b id="livesN">15</b></div><div id="prog"><i></i></div><button id="fs" aria-label="Pausar">❚❚</button></div>
+  <div id="top"><div id="lvl">Fase 1</div><div id="lives"><svg width="22" height="22" viewBox="0 0 24 24" fill="#2f7bff" stroke="#1d2440" stroke-width="2" stroke-linejoin="round" role="img" aria-label="Defesa"><path d="M12 2l8 3v6c0 5.500-3.500 9-8 11-4.500-2-8-5.500-8-11V5z"/></svg><b id="livesN">15</b></div><div id="prog"><i></i><span id="marcos"></span></div><button id="fs" aria-label="Pausar">❚❚</button></div>
   <div id="meta"></div>
+  <div id="mel"></div>
   <div id="ouroP" class="gold"></div>
   <div id="boss"><span id="bossN">CHEFÃO</span><div><i></i></div></div>
   <div id="count">5</div>
@@ -127,6 +138,10 @@ button.off{background:#d5daea;color:#5c6176;box-shadow:none}.x{position:absolute
   <div id="tMarca"></div><p id="tNota">Quando ela termina, todos voltam à fase 1. Gold e visuais ficam. O ranking online e os prêmios ainda não estão ligados.</p>
   <div class="bts"><button id="tVida"></button><button id="tJoga" class="sec"></button><button id="tReset" class="sec">Resetar temporada (teste)</button><!-- TESTE: remover antes da loja --></div>
 </div></div>
+<div class="ov" id="escolha" hidden><div class="card">
+  <h2>Escolha uma melhoria</h2><p class="sub">Vale só até o fim desta partida</p>
+  <div id="cartas"></div>
+</div></div>
 <div class="ov" id="pausa" hidden><div class="card">
   <h2>Pausado</h2><ul class="obj" id="pObj"></ul><p class="sub" id="pCusto" style="margin-bottom:14px">Sair agora custa 1 vida da temporada.</p>
   <div class="bts"><button id="segue">Continuar</button><button id="sai" class="sec">Sair para o mapa</button></div>
@@ -157,7 +172,7 @@ const ORC_FOTO = "data:image/webp;base64,UklGRqAhAABXRUJQVlA4WAoAAAAQAAAAxwAAxwA
 {
 const $ = id => document.getElementById(id);
 const rnd = (a, b) => a + Math.random() * (b - a);
-const ROAD = 5, SZ = 2, MAXU = 400, SPEED = 9;
+const ROAD = 5, SZ = 2, MAXU = 400, MAXTIROS = 900, SPEED = 9;
 
 // ---------- cena ----------
 const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true });
@@ -454,7 +469,7 @@ const BEST = (() => {
 const dummy = new THREE.Object3D();
 // balas
 const arrowG = new THREE.PlaneGeometry(0.7, 0.7 / aspect('flecha')); arrowG.rotateZ(Math.PI / 2); arrowG.rotateX(-Math.PI / 2 + 0.5);
-const bullets = new THREE.InstancedMesh(arrowG, spriteM('flecha', { alphaTest: 0.3 }), 400);
+const bullets = new THREE.InstancedMesh(arrowG, spriteM('flecha', { alphaTest: 0.3 }), MAXTIROS);
 bullets.frustumCulled = false; bullets.count = 0; scene.add(bullets);
 // ---------- loja ----------
 // O gold das moedas compra só visual: nada aqui muda a força do exército, para o ranking continuar justo.
@@ -601,8 +616,9 @@ const liberada = () => { let e = 1; while (feito[e]) e++; return e; };
 function dificuldade(e) { const L = (mundoDe(e) - 1) * 10 + Math.min(10, faseDe(e)); return L <= 10 ? L : 10 + 4 * Math.log(L / 10); }
 // toda fase termina com um chefe; o da 11ª etapa é o chefão: maior, com mais vida e golpes mais fortes
 const vidaChefe = e => { const L = dificuldade(e); return Math.round(ehChefe(e) ? 120 + 180 * L : 300 + 70 * L); };
-// O tempo conta desde que o chefe aparece: 7 s até as flechas alcançarem ele, mais o tempo para derrubar a vida com o exército cheio, com folga.
-const tempoChefe = e => Math.round(9 + vidaChefe(e) / 180);
+// O tempo conta desde que o chefe aparece: 7 s até as flechas alcançarem ele, mais o tempo para derrubar a vida com o exército cheio.
+// Com melhorias comuns dá com folga; sem nenhuma que ajude no dano fica justo.
+const tempoChefe = e => Math.round(8.5 + vidaChefe(e) / 260);
 const objetivos = e => { const q = tempoChefe(e), nome = ehChefe(e) ? 'chefão' : 'chefe'; return [
   { t: ehChefe(e) ? 'Derrotar o chefão' : 'Concluir a fase', ok: () => state === 'won' },
   { t: 'Não tomar dano', d: 'nenhum monstro passa nem encosta', c: () => 'Sem dano', ok: () => !dano },
@@ -614,6 +630,52 @@ function mostraMeta() {
   if (h !== mostraMeta.h) $('meta').innerHTML = mostraMeta.h = h;
 }
 
+// ---------- melhorias (rogue like) ----------
+// Em 3 pontos da fase o jogo para e oferece 3 melhorias sorteadas; a pessoa fica com 1. Repetir soma o efeito.
+// Valem só naquela partida: nada é guardado, então o ranking continua igual para todos.
+const MARCOS = [0.14, 0.42, 0.7]; // em que parte da fase vem cada escolha
+const MELHORIAS = {
+  duplo: { t: 'Tiro duplo', d: 'Dispara 40% mais flechas', c: '#2f7bff', i: '<path d="M4 16L16 4M10 4h6v6M9 21L21 9M21 15V9h-6"/>' },
+  forte: { t: 'Flecha afiada', d: 'Cada flecha causa 50% mais dano', c: '#d7263d', i: '<path d="M12 2l5 8-5 3-5-3zM12 13v9M8 19l4-3 4 3"/>' },
+  fura: { t: 'Flecha perfurante', d: 'A flecha atravessa mais 1 monstro', c: '#7a3ff2', i: '<circle cx="12" cy="12" r="6"/><path d="M2 12h20M18 8l4 4-4 4"/>' },
+  explode: { t: 'Explosão', d: 'Monstro morto explode e fere os vizinhos', c: '#e8590c', i: '<path d="M12 2l2.500 5.500L20 5l-2 5.500 4 3-5 1.500.5 6L12 18l-5.500 3 .5-6-5-1.500 4-3L4 5l5.500 2.500z"/>' },
+  gelo: { t: 'Flecha de gelo', d: 'Monstro atingido corre 30% mais devagar', c: '#1098ad', i: '<path d="M12 2v20M3.300 7l17.400 10M20.700 7L3.300 17M9 3.500l3 3 3-3M9 20.500l3-3 3 3"/>' },
+  caca: { t: 'Caça aos grandes', d: 'Dobra o dano em elites e no chefe', c: '#5b2333', i: '<circle cx="12" cy="12" r="8"/><path d="M12 1v6M12 17v6M1 12h6M17 12h6"/>' },
+  tropa: { t: 'Reforços', d: 'Ganha 25 soldados na hora', c: '#2b8a3e', i: '<circle cx="9" cy="7" r="4"/><path d="M2 21c0-5 3-7 7-7s7 2 7 7M19 6v8M15.500 10h7"/>' },
+  escudo: { t: 'Escudo', d: 'Segura 5 monstros que passariam ou bateriam, sem dano', c: '#b97a00', i: '<path d="M12 2l8 3v6c0 5.500-3.500 9-8 11-4.500-2-8-5.500-8-11V5zM8 12l3 3 5-6"/>' },
+};
+let mel = {}, escolhas = 0, escolhendo = false, escudo = 0, ritmo = 1; // ritmo: volta devagar depois da escolha, para dar tempo de pôr o dedo
+const nivel = k => mel[k] || 0;
+const danoEm = grande => (1 + 0.5 * nivel('forte')) * (grande ? 1 + nivel('caca') : 1);
+const icone = k => `<span class="mi" style="background:${MELHORIAS[k].c}"><svg viewBox="0 0 24 24" aria-hidden="true">${MELHORIAS[k].i}</svg></span>`;
+function mostraMel() {
+  $('mel').innerHTML = Object.keys(mel).map(k => { const q = k === 'escudo' ? escudo : mel[k]; return `<div role="img" aria-label="${MELHORIAS[k].t}"${k === 'escudo' && !q ? ' style="opacity:.4"' : ''}>${icone(k)}${q > 1 || k === 'escudo' ? `<b>${q}</b>` : ''}</div>`; }).join('');
+  $('marcos').innerHTML = MARCOS.map((m, i) => `<u class="${i < escolhas ? 'foi' : ''}" style="left:${m * levelLen / (levelLen + 40) * 100}%"></u>`).join('');
+}
+function zeraMel() { mel = {}; escolhas = 0; escudo = 0; ritmo = 1; escolhendo = false; $('escolha').hidden = true; mostraMel(); }
+function ofereceMel() {
+  const resto = Object.keys(MELHORIAS), tres = [];
+  while (tres.length < 3) tres.push(resto.splice(Math.floor(Math.random() * resto.length), 1)[0]);
+  escolhendo = true; drag = false;
+  $('cartas').innerHTML = tres.map(k => `<button data-k="${k}" disabled>${icone(k)}<span>${MELHORIAS[k].t}${nivel(k) ? `<em>Nível ${nivel(k) + 1}</em>` : ''}<small>${MELHORIAS[k].d}</small></span></button>`).join('');
+  $('escolha').hidden = false;
+  setTimeout(() => { for (const b of $('cartas').children) b.disabled = false; }, 350); // quem estava tocando na tela não escolhe sem querer
+}
+function pegaMel(k) {
+  if (!escolhendo) return;
+  mel[k] = nivel(k) + 1; escolhas++;
+  if (k === 'escudo') escudo += 5;
+  if (k === 'tropa') { applyOp({ op: '+', v: 25 }); floatText('+25', squadX, 2.4, SZ, '#bfe0ff'); }
+  escolhendo = false; ritmo = 0.15; $('escolha').hidden = true; mostraMel();
+  sfx('brilho', squadX, 1.4, SZ - 0.5, 2.4, 0.5, 0, 0.8);
+}
+$('cartas').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) pegaMel(b.dataset.k); });
+// escudo: gasta 1 carga e evita o dano deste monstro
+function escudou(x) {
+  if (!escudo) return false;
+  escudo--; mostraMel(); floatText('Bloqueou', x, 1.6, SZ + 1, '#ffe08a'); burst(x, 0.8, SZ, colYel, 10); return true;
+}
+
 const R = () => squadR;
 
 function startLevel(e) {
@@ -623,6 +685,7 @@ function startLevel(e) {
   levelLen = 240 + 40 * Math.min(10, level); nextGate = 22; nextWave = 10;
   enemyHp = 1 + Math.floor((level - 1) / 2); waveSize = Math.round(5 + level * 3);
   for (let i = 0; i < MAXU; i++) { ux[i] = 0; uz[i] = SZ; }
+  zeraMel();
   makeUnits(); // a formação já precisa existir no primeiro tiro
   filas = []; zonasAntes = []; rodada = 0; enemies = []; corpses = []; shots = []; lives = MAXLIVES; $('livesN').textContent = lives;
   for (const g of gates) scene.remove(g.grp);
@@ -832,7 +895,7 @@ function desenhaMapa() {
   $('antes').disabled = mundo <= 1; $('depois').disabled = mundo >= max; // nunca mostra mundos à frente
   desenhaTemp();
 }
-function abreMapa(e) { viraTemp(); if (remapa) { remapa = false; e = 0; $('ficha').hidden = true; $('temp').hidden = true; } salvaLoja(); mostraGold(); noMapa = true; pausado = false; state = 'menu'; mundo = mundoDe(e || liberada()); $('hud').style.visibility = 'hidden'; $('mapa').hidden = false; $('mapa').style.display = ''; desenhaMapa(); if (novidade) abreTemp(); }
+function abreMapa(e) { zeraMel(); viraTemp(); if (remapa) { remapa = false; e = 0; $('ficha').hidden = true; $('temp').hidden = true; } salvaLoja(); mostraGold(); noMapa = true; pausado = false; state = 'menu'; mundo = mundoDe(e || liberada()); $('hud').style.visibility = 'hidden'; $('mapa').hidden = false; $('mapa').style.display = ''; desenhaMapa(); if (novidade) abreTemp(); }
 function joga(e) {
   noMapa = false; $('mapa').style.display = 'none'; $('hud').style.visibility = ''; startLevel(e);
   $('hint').style.opacity = e === 1 && !feito[1] ? 1 : 0; setTimeout(() => $('hint').style.opacity = 0, 4500);
@@ -884,10 +947,24 @@ function resize() {
 }
 addEventListener('resize', resize); resize();
 
+// tira vida de um monstro; se ele morre, solta os efeitos, o gold e, com a melhoria, a explosão (que não puxa outra)
+function fere(e, q, playing, puxa) {
+  e.hp -= q; if (e.hp > 0) { e.flash = 0.07; return; }
+  corpses.push({ x: e.x, z: e.z, t: 0, mode: 'die', k: e.k, elite: e.elite, giro: rnd(-0.5, 0.5) }); burst(e.x, 0.9, e.z, colWhite, 4, 0.6);
+  if (e.elite) { burst(e.x, 1.4, e.z, colElite, 26, 1.4); sfx('exG', e.x, 1.3, e.z, 2.6, 0.5); shake = Math.max(shake, 0.4); for (let q = 0; q < 5; q++) sfx(q % 2 ? 'moeda' : 'gema', e.x + rnd(-0.8, 0.8), rnd(1, 2), e.z, 0.7, rnd(0.6, 1), rnd(3, 6), 0, rnd(-2, 2)); }
+  const caiu = Math.random() < 0.12; if (caiu) sfx('moeda', e.x, 0.9, e.z, 0.55, 0.6, 3.5, 0);
+  if (playing) { const q = (caiu ? GOLD.moeda : 0) + (e.elite ? GOLD.elite : 0); if (q) ganhaGold(q); }
+  if (puxa && nivel('explode')) {
+    sfx('exM', e.x, 0.8, e.z, 1.8, 0.3, 0, 0.8);
+    const forca = nivel('explode') * 0.5 * (ETYPES[e.k].hp + enemyHp - 1);
+    for (const v of enemies) if (v.hp > 0 && (v.x - e.x) ** 2 + (v.z - e.z) ** 2 < 9) fere(v, forca, playing, false);
+  }
+}
+
 let last = performance.now();
 function frame(now) {
-  if (noMapa || pausado) { last = now; requestAnimationFrame(frame); return; } // parado: não gasta bateria
-  const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
+  if (noMapa || pausado || escolhendo) { last = now; requestAnimationFrame(frame); return; } // parado: não gasta bateria
+  const real = Math.min(0.05, (now - last) / 1000), dt = real * ritmo; last = now; t += dt; ritmo = Math.min(1, ritmo + real * 1.2);
   const playing = state === 'play';
   const ws = playing || state === 'menu' ? SPEED : SPEED * 0.3;
 
@@ -922,9 +999,9 @@ function frame(now) {
     // tiros
     fireT -= dt;
     while (fireT < 0 && n > 0) {
-      fireT += 0.09;
+      fireT += 0.09 / (1 + 0.4 * nivel('duplo'));
       const k = Math.min(n, 22);
-      for (let j = 0; j < k && shots.length < 400; j++) { const i = Math.floor(Math.random() * units.length); shots.push({ x: ux[i] + rnd(-1, 1) * TIERS[units[i]].h * 0.15, z: uz[i] - 0.3, life: 1.15 }); }
+      for (let j = 0; j < k && shots.length < MAXTIROS; j++) { const i = Math.floor(Math.random() * units.length); shots.push({ x: ux[i] + rnd(-1, 1) * TIERS[units[i]].h * 0.15, z: uz[i] - 0.3, life: 1.15, fura: nivel('fura'), antes: [] }); }
     }
   }
 
@@ -933,17 +1010,15 @@ function frame(now) {
     const b = shots[s]; b.z -= 38 * dt; b.life -= dt;
     let hit = b.life <= 0;
     if (!hit) for (const e of enemies) {
-      if (e.hp > 0 && (e.x - b.x) ** 2 + (e.z - b.z) ** 2 < 0.3 * altura(e) / 1.4) { e.hp--; hit = true;
-        if (e.hp <= 0) {
-          corpses.push({ x: e.x, z: e.z, t: 0, mode: 'die', k: e.k, elite: e.elite, giro: rnd(-0.5, 0.5) }); burst(e.x, 0.9, e.z, colWhite, 4, 0.6);
-          if (e.elite) { burst(e.x, 1.4, e.z, colElite, 26, 1.4); sfx('exG', e.x, 1.3, e.z, 2.6, 0.5); shake = Math.max(shake, 0.4); for (let q = 0; q < 5; q++) sfx(q % 2 ? 'moeda' : 'gema', e.x + rnd(-0.8, 0.8), rnd(1, 2), e.z, 0.7, rnd(0.6, 1), rnd(3, 6), 0, rnd(-2, 2)); }
-          const caiu = Math.random() < 0.12; if (caiu) sfx('moeda', e.x, 0.9, e.z, 0.55, 0.6, 3.5, 0);
-          if (playing) { const q = (caiu ? GOLD.moeda : 0) + (e.elite ? GOLD.elite : 0); if (q) ganhaGold(q); }
-        } else { e.flash = 0.07; if (e.elite && Math.random() < 0.15) burst(b.x, 1.4, e.z + 0.4, colElite, 1, 0.5); }
+      if (e.hp > 0 && (e.x - b.x) ** 2 + (e.z - b.z) ** 2 < 0.3 * altura(e) / 1.4 && !b.antes.includes(e)) {
+        if (b.fura > 0) { b.fura--; b.antes.push(e); } else hit = true;
+        if (nivel('gelo')) e.gelo = 1.2;
+        fere(e, danoEm(e.elite), playing, true);
+        if (e.hp > 0 && e.elite && Math.random() < 0.15) burst(b.x, 1.4, e.z + 0.4, colElite, 1, 0.5);
         break; }
     }
     if (!hit && boss && boss.hp > 0 && Math.abs(b.x - boss.x) < (ehChefe(etapa) ? 1.5 : 1.1) && Math.abs(b.z - boss.z) < 1) {
-      boss.hp--; boss.flash = 0.08; hit = true; if (Math.random() < 0.3) burst(b.x, 1.5, boss.z + 0.8, colYel, 1, 0.5); if (Math.random() < 0.06) sfx('exP', b.x + rnd(-0.8, 0.8), rnd(1, 3), boss.z + 0.8, 0.9, 0.25);
+      boss.hp -= danoEm(true); boss.flash = 0.08; hit = true; if (Math.random() < 0.3) burst(b.x, 1.5, boss.z + 0.8, colYel, 1, 0.5); if (Math.random() < 0.06) sfx('exP', b.x + rnd(-0.8, 0.8), rnd(1, 3), boss.z + 0.8, 0.9, 0.25);
       if (boss.hp <= 0) { burst(boss.x, 2, boss.z, colRed, 90, 2); burst(boss.x, 2, boss.z, colYel, 50, 2); shake = 1; bossBoom(boss.x, boss.z); bossA && bossA.toca('die'); $('boss').style.display = 'none'; ganhaGold(ehChefe(etapa) ? GOLD.chefao : GOLD.chefe); finish(true); }
     }
     if (hit) shots.splice(s, 1);
@@ -953,13 +1028,14 @@ function frame(now) {
   // inimigos andando
   const r = R();
   for (const e of enemies) {
-    e.z += (playing ? ENV : 1) * dt; // correm rua abaixo, sem mudar de faixa
+    e.gelo = Math.max(0, (e.gelo || 0) - dt);
+    e.z += (playing ? ENV * (e.gelo ? 0.7 ** nivel('gelo') : 1) : 1) * dt; // correm rua abaixo, sem mudar de faixa
     if (playing && n > 0 && e.z > SZ - r - 0.2 && e.z < SZ + r && Math.abs(e.x - squadX) < r + 0.2) {
-      const k = e.elite ? Math.min(n, 4 + Math.round(level)) : 1; e.hp = 0; n -= k; dano = true; // a elite leva vários de uma vez
+      const k = escudou(e.x) ? 0 : e.elite ? Math.min(n, 4 + Math.round(level)) : 1; e.hp = 0; n -= k; if (k) dano = true; // a elite leva vários de uma vez
       corpses.push({ x: e.x, z: e.z, t: 0.35, mode: 'smash', k: e.k, elite: e.elite, giro: 0 }); // golpe final, depois some
-      if (e.elite) { floatText('-' + k, squadX, 2.2, SZ, '#e3b0ff'); burst(squadX, 0.6, SZ - r, colBlue, 12); }
+      if (e.elite && k) { floatText('-' + k, squadX, 2.2, SZ, '#e3b0ff'); burst(squadX, 0.6, SZ - r, colBlue, 12); }
     }
-    if (playing && !e.past && e.z > SZ + r + 0.6) { e.past = true; loseLife(e.x, e.elite ? CUSTO_ELITE : 1); }
+    if (playing && !e.past && e.z > SZ + r + 0.6) { e.past = true; if (!escudou(e.x)) loseLife(e.x, e.elite ? CUSTO_ELITE : 1); }
     if (e.z > 10) e.hp = 0;
   }
   enemies = enemies.filter(e => e.hp > 0);
@@ -1028,7 +1104,7 @@ function frame(now) {
   enemies.forEach((e, i) => {
     e.flash = (e.flash || 0) - dt; const s = e.elite ? ELITE_S : 1, f = e.flash > 0 ? (e.elite ? 0.16 : 0.5) : 0; if (e.elite) elites.push(e);
     const a = playing && n > 0 && Math.abs(e.x - squadX) < r + 0.8 ? Math.max(0, Math.min(1, (e.z - atkZ) / 2.6)) * 0.35 : 0;
-    HORDA.add(e.k, e.x, 0, e.z, s, a > 0.03 ? 'attack' : 'run', a > 0.03 ? a : t * (e.elite ? 1.1 : 1.5) + e.ph, 0, f + (e.elite ? 0.13 : 0), f, f + (e.elite ? 0.3 : 0));
+    HORDA.add(e.k, e.x, 0, e.z, s, a > 0.03 ? 'attack' : 'run', a > 0.03 ? a : t * (e.elite ? 1.1 : 1.5) + e.ph, 0, f + (e.elite ? 0.13 : 0), f + (e.gelo ? 0.15 : 0), f + (e.gelo ? 0.45 : e.elite ? 0.3 : 0));
     sombra(i, e.x, e.z, s);
   });
   corpses.forEach((c, i) => {
@@ -1070,6 +1146,7 @@ function frame(now) {
     if (f.life <= 0) { f.d.remove(); floats.splice(i, 1); }
   }
 
+  if (state === 'play' && escolhas < MARCOS.length && dist >= levelLen * MARCOS[escolhas]) ofereceMel();
   requestAnimationFrame(frame);
 }
 
