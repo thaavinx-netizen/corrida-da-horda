@@ -57,8 +57,15 @@ button:focus-visible{outline:4px solid #2f7bff;outline-offset:3px}
 .no.chefe button{width:96px;height:96px;left:-48px;top:-48px;background:#5b2333;box-shadow:0 6px 0 #2e0f18;overflow:hidden;place-items:end center}
 .no.chefe img{width:78px;height:78px;object-fit:contain;}.no.chefe.trava img{filter:grayscale(.7) brightness(.75)}
 .no b{position:absolute;left:-40px;width:80px;top:42px;text-align:center;font-size:14px}.no b i{font-style:normal;background:#d7263d;color:#fff;padding:0 10px;border-radius:10px}
-#dica{position:absolute;bottom:34px;left:0;right:0;text-align:center;font-weight:800;font-size:18px;color:#fff;text-shadow:0 2px 0 #0008}
-#ficha,#pausa,#end{z-index:4}
+#ficha,#pausa,#end{z-index:4}#temp{z-index:5}
+/* temporada: faixa no mapa e janela */
+#tempB{position:absolute;left:14px;top:748px;width:236px;height:52px;min-height:0;padding:0 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#1d2440e0;box-shadow:0 4px 0 #0f1530;font-size:15px;line-height:1.15;text-align:left}
+#tempB small{display:block;font-weight:600;font-size:14px;color:#cfd8f5}
+.vd{display:inline-flex;gap:3px;flex:none}.vd svg{width:22px;height:22px;fill:#5c6176;stroke:#fff;stroke-width:1.6}.vd svg.on{fill:#ff3d5a}
+#temp .card{position:relative}#tVidas{margin:14px 0 4px;gap:8px}#tVidas svg{width:46px;height:46px;stroke:#1d2440;fill:#d5daea}#tVidas svg.on{fill:#ff3d5a}
+#tMsg{margin:0 0 14px;font-size:16px;font-weight:600;line-height:1.3}#tMarca{background:#eef2fb;border-radius:14px;padding:8px 14px;margin:0 0 12px;display:grid;gap:2px;font-size:16px;font-weight:600}
+#tMarca div{display:flex;justify-content:space-between;gap:10px}#tMarca b{font-weight:800}#tNota{margin:0 0 16px;font-size:14px;color:#5c6176}
+button.off{background:#d5daea;color:#5c6176;box-shadow:none}.x{position:absolute;right:14px;top:14px;width:44px;height:44px;min-height:0;padding:0;border-radius:50%;background:#e3e7f3;color:#1d2440;box-shadow:none;font-size:24px;line-height:1}
 .card h2{color:#1d2440}.card .sub{margin:0;color:#5c6176;font-weight:600;font-size:16px}
 .obj{list-style:none;margin:14px 0 20px;padding:0;text-align:left;display:grid;gap:8px}
 .obj li{display:flex;align-items:center;gap:12px;background:#eef2fb;border-radius:14px;padding:8px 14px;font-weight:800;font-size:18px;line-height:1.2}
@@ -72,7 +79,7 @@ button:focus-visible{outline:4px solid #2f7bff;outline-offset:3px}
 <body>
 <canvas id="c"></canvas>
 <div id="hud">
-  <div id="top"><div id="lvl">Fase 1</div><div id="lives"><img id="heartI" alt=""><b id="livesN">15</b></div><div id="prog"><i></i></div><button id="fs" aria-label="Pausar">❚❚</button></div>
+  <div id="top"><div id="lvl">Fase 1</div><div id="lives"><svg width="22" height="22" viewBox="0 0 24 24" fill="#2f7bff" stroke="#1d2440" stroke-width="2" stroke-linejoin="round" role="img" aria-label="Defesa"><path d="M12 2l8 3v6c0 5.500-3.500 9-8 11-4.500-2-8-5.500-8-11V5z"/></svg><b id="livesN">15</b></div><div id="prog"><i></i></div><button id="fs" aria-label="Pausar">❚❚</button></div>
   <div id="meta"></div>
   <div id="boss">CHEFÃO<div><i></i></div></div>
   <div id="count">5</div>
@@ -82,17 +89,24 @@ button:focus-visible{outline:4px solid #2f7bff;outline-offset:3px}
   <svg class="trilha" width="390" height="844" viewBox="0 0 390 844" aria-hidden="true"><path d="M70 672 C90 673 149 683 190 680 C231 677 309 675 318 656 C327 637 280 585 246 568 C212 551 142 571 112 552 C82 533 54 474 66 456 C78 438 144 447 186 442 C228 437 297 446 318 428 C339 410 346 348 312 332 C278 316 128 350 112 332 C96 314 197 242 214 224" fill="none" stroke="#ffffffe6" stroke-width="10" stroke-linecap="round" stroke-dasharray="2 18"/></svg>
   <div id="topoM"><button id="antes" aria-label="Mundo anterior">‹</button><div>Mundo <b id="mundoN">1</b><h1 id="mundoT"></h1><span><svg class="st on" viewBox="0 0 24 24"><use href="#estrela"/></svg><b id="mundoE"></b></span></div><button id="depois" aria-label="Voltar ao mundo seguinte">›</button></div>
   <div id="nos"></div>
-  <div id="dica">Toque em uma fase</div>
+  <button id="tempB"><span><span id="tbNome"></span><small id="tbFim"></small></span><span class="vd" id="tbVidas"></span></button>
 </div></div>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="estrela" viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.5 7.1.9-5.2 4.9 1.3 7.1L12 17.7l-6.3 3.5L7 14.1 1.8 9.2l7.1-.9z"/></symbol></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="estrela" viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.5 7.1.9-5.2 4.9 1.3 7.1L12 17.7l-6.3 3.5L7 14.1 1.8 9.2l7.1-.9z"/></symbol><symbol id="vida" viewBox="0 0 24 24"><path d="M12 21C5 15.500 2 12 2 8.300A5.300 5.300 0 0 1 12 5.800 5.300 5.300 0 0 1 22 8.300C22 12 19 15.500 12 21z"/></symbol></svg>
 <div class="ov" id="ficha" hidden><div class="card">
   <button id="fecha" aria-label="Fechar">×</button>
   <p class="sub" id="fTag"></p><h2 id="fT"></h2>
   <ul class="obj" id="fObj"></ul>
   <div class="bts"><button id="play">Jogar</button></div>
 </div></div>
+<div class="ov" id="temp" hidden><div class="card">
+  <button id="tFecha" class="x" aria-label="Fechar">×</button>
+  <h2 id="tNome"></h2><p class="sub" id="tFim"></p>
+  <div class="vd" id="tVidas"></div><p id="tMsg"></p>
+  <div id="tMarca"></div><p id="tNota">O ranking online e os prêmios ainda não estão ligados.</p>
+  <div class="bts"><button id="tVida"></button><button id="tJoga" class="sec"></button></div>
+</div></div>
 <div class="ov" id="pausa" hidden><div class="card">
-  <h2>Pausado</h2><ul class="obj" id="pObj"></ul>
+  <h2>Pausado</h2><ul class="obj" id="pObj"></ul><p class="sub" id="pCusto" style="margin-bottom:14px">Sair agora custa 1 vida da temporada.</p>
   <div class="bts"><button id="segue">Continuar</button><button id="sai" class="sec">Sair para o mapa</button></div>
 </div></div>
 <div class="ov" id="end" hidden><div class="card">
@@ -153,7 +167,6 @@ for (const k in ASSETS) {
   im.onload = () => { tx.needsUpdate = true; }; im.src = ASSETS[k].src;
   TEX[k] = tx; IMG[k] = im;
 }
-document.getElementById('heartI').src = ASSETS.coracao.src;
 const aspect = k => ASSETS[k].w / ASSETS[k].h;
 // plano apoiado na base, com altura h
 function plane(k, h) { const g = new THREE.PlaneGeometry(h * aspect(k), h); g.translate(0, h / 2, 0); return g; }
@@ -550,7 +563,8 @@ function startLevel(e) {
   for (const g of gates) scene.remove(g.grp);
   gates = []; boss = null; boss3d.visible = false;
   $('boss').style.display = 'none';
-  $('lvl').textContent = ehChefe(e) ? 'Chefão' : 'Fase ' + faseDe(e);
+  viraTemp(); valendo = temp.vidas > 0 ? temp.id : 0;
+  $('lvl').textContent = !valendo ? 'Treino' : ehChefe(e) ? 'Chefão' : 'Fase ' + faseDe(e);
   state = 'play';
 }
 
@@ -648,15 +662,63 @@ function full() {
   } catch (e) {}
 }
 const toque = () => { if (matchMedia('(pointer: coarse)').matches) full(); };
-$('fs').addEventListener('click', () => { if (state !== 'play') return; pausado = true; $('pObj').innerHTML = listaObj(etapa, (o, i) => (feito[etapa] || 0) >> i & 1); $('pausa').hidden = false; });
+$('fs').addEventListener('click', () => { if (state !== 'play') return; pausado = true; $('pCusto').hidden = !valendo; $('pObj').innerHTML = listaObj(etapa, (o, i) => (feito[etapa] || 0) >> i & 1); $('pausa').hidden = false; });
 $('segue').addEventListener('click', () => { pausado = false; $('pausa').hidden = true; });
-$('sai').addEventListener('click', () => { $('pausa').hidden = true; abreMapa(); });
-$('play').addEventListener('click', () => { toque(); $('ficha').hidden = true; joga(escolhida); });
+$('sai').addEventListener('click', () => { fimTemp(false); $('pausa').hidden = true; abreMapa(); });
+$('play').addEventListener('click', () => { toque(); $('ficha').hidden = true; tentaJogar(escolhida); });
 $('fecha').addEventListener('click', () => { $('ficha').hidden = true; });
 $('ficha').addEventListener('click', e => { if (e.target === $('ficha')) $('ficha').hidden = true; });
-$('endB').addEventListener('click', () => { toque(); $('end').hidden = true; if (state === 'won') abreMapa(); else joga(etapa); });
+$('endB').addEventListener('click', () => { toque(); $('end').hidden = true; if (state === 'won') abreMapa(); else tentaJogar(etapa); });
 $('endM').addEventListener('click', () => { $('end').hidden = true; abreMapa(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play' && !pausado) $('fs').click(); });
+
+// ---------- temporada ----------
+// Dura 14 dias e vira igual para todo mundo. Perder ou abandonar uma fase custa 1 das 3 vidas.
+// Sem vidas, a pessoa joga em treino: ganha estrelas e abre fases, mas nada conta para a temporada.
+// Tudo fica no aparelho (relógio e localStorage podem ser alterados): ranking e prêmios precisam de um servidor que confira.
+const HORA = 36e5, T_DURA = 14 * 24 * HORA, T_INICIO = Date.UTC(2026, 11, 21, 3), VIDAS = 3, ESPERA = 24 * HORA; // começa à meia-noite de Brasília
+const tempAgora = () => Math.max(1, Math.floor((Date.now() - T_INICIO) / T_DURA) + 1), tempFim = () => T_INICIO + temp.id * T_DURA;
+let temp = null, valendo = 0, alvo = 0; // valendo: temporada em que a partida conta (0 = treino); alvo: fase a jogar ao sair da janela
+try { temp = JSON.parse(localStorage.getItem('hordex-temporada')); } catch (e) {}
+const salvaTemp = () => { try { localStorage.setItem('hordex-temporada', JSON.stringify(temp)); } catch (e) {} };
+const marcaTemp = f => { const l = Object.keys(f).map(Number); return { longe: l.length ? Math.max(...l) : 0, est: l.reduce((s, e) => s + conta(f[e]), 0) }; };
+function viraTemp() {
+  const id = tempAgora(); if (temp && temp.id === id && temp.fases) return;
+  temp = { id, vidas: VIDAS, gratis: 0, fases: {}, antes: temp && temp.fases ? { id: temp.id, ...marcaTemp(temp.fases) } : null }; salvaTemp();
+}
+function fimTemp(won, bits) {
+  viraTemp(); if (valendo !== temp.id) return;
+  if (won) temp.fases[etapa] = (temp.fases[etapa] || 0) | bits; else temp.vidas = Math.max(0, temp.vidas - 1);
+  valendo = 0; salvaTemp();
+}
+// Vida de 24 em 24 h: hoje é grátis. Quando a propaganda existir, é aqui que ela entra, antes de dar a vida.
+const faltaVida = () => Math.max(0, Math.min(ESPERA, temp.gratis + ESPERA - Date.now()));
+function pegaVida() { viraTemp(); if (temp.vidas > 0 || faltaVida()) return; temp.vidas = 1; temp.gratis = Date.now(); salvaTemp(); }
+const dura = ms => { const m = Math.ceil(ms / 6e4), d = Math.floor(m / 1440), h = Math.floor(m / 60) % 24; return m > 1440 ? `${d} d ${h} h` : m === 1440 ? '24 h' : h ? `${h} h ${m % 60} min` : `${m} min`; };
+const coracoes = () => Array.from({ length: VIDAS }, (_, i) => `<svg class="${i < temp.vidas ? 'on' : ''}" viewBox="0 0 24 24" aria-hidden="true"><use href="#vida"/></svg>`).join('');
+const nomeEtapa = e => e ? `Mundo ${mundoDe(e)}, ${ehChefe(e) ? 'chefão' : 'fase ' + faseDe(e)}` : 'Nenhuma ainda';
+const poe = (id, k, v) => { const o = $(id); if (o['_' + k] !== v) o[k] = o['_' + k] = v; };
+function desenhaTemp() {
+  viraTemp(); const v = temp.vidas, resta = dura(tempFim() - Date.now()), m = marcaTemp(temp.fases), falta = faltaVida(), A = temp.antes;
+  poe('tbNome', 'textContent', 'Temporada ' + temp.id); poe('tbFim', 'textContent', v ? 'Faltam ' + resta : 'Sem vidas'); poe('tbVidas', 'innerHTML', coracoes());
+  $('tempB').setAttribute('aria-label', `Temporada ${temp.id}, ${v} de ${VIDAS} vidas`);
+  if ($('temp').hidden) return;
+  poe('tNome', 'textContent', 'Temporada ' + temp.id); poe('tFim', 'textContent', 'Termina em ' + resta); poe('tVidas', 'innerHTML', coracoes());
+  poe('tMsg', 'textContent', v ? 'Perder ou abandonar uma fase custa 1 vida.' : 'Suas vidas acabaram. Em treino você joga normalmente, mas não conta para a temporada.');
+  poe('tMarca', 'innerHTML', `<div><span>Fase mais longe</span><b>${nomeEtapa(m.longe)}</b></div><div><span>Estrelas</span><b>${m.est}</b></div>` + (A ? `<div><span>Temporada ${A.id}</span><b>${nomeEtapa(A.longe)}</b></div>` : ''));
+  $('tVida').hidden = v > 0; $('tVida').disabled = falta > 0; $('tVida').className = falta ? 'off' : '';
+  poe('tVida', 'textContent', falta ? 'Vida grátis em ' + dura(falta) : 'Pegar 1 vida grátis');
+  $('tJoga').hidden = !alvo; $('tJoga').className = v ? '' : 'sec'; poe('tJoga', 'textContent', v ? 'Jogar' : 'Jogar em treino');
+}
+function abreTemp(e = 0) { alvo = e; $('temp').hidden = false; desenhaTemp(); }
+// toda partida começa por aqui: sem vidas, mostra antes a janela da temporada
+function tentaJogar(e) { viraTemp(); if (temp.vidas > 0) joga(e); else { if (!noMapa) abreMapa(e); abreTemp(e); } }
+$('tempB').addEventListener('click', () => abreTemp());
+$('tFecha').addEventListener('click', () => { $('temp').hidden = true; });
+$('temp').addEventListener('click', e => { if (e.target === $('temp')) $('temp').hidden = true; });
+$('tVida').addEventListener('click', () => { pegaVida(); desenhaTemp(); });
+$('tJoga').addEventListener('click', () => { toque(); $('temp').hidden = true; joga(alvo); });
+setInterval(() => { if (noMapa && !document.hidden) desenhaTemp(); }, 1000);
 
 // ---------- mapa de fases ----------
 const LUGAR = [[70, 672], [190, 680], [318, 656], [246, 568], [112, 552], [66, 456], [186, 442], [318, 428], [312, 332], [112, 332], [214, 224]];
@@ -676,6 +738,7 @@ function desenhaMapa() {
   }).join('');
   $('mundoN').textContent = mundo; $('mundoT').textContent = nomeMundo(mundo); $('mundoE').textContent = tot + ' de 33 estrelas';
   $('antes').disabled = mundo <= 1; $('depois').disabled = mundo >= max; // nunca mostra mundos à frente
+  desenhaTemp();
 }
 function abreMapa(e) { noMapa = true; pausado = false; state = 'menu'; mundo = mundoDe(e || liberada()); $('hud').style.visibility = 'hidden'; $('mapa').hidden = false; $('mapa').style.display = ''; desenhaMapa(); }
 function joga(e) {
@@ -711,8 +774,9 @@ function finish(won, noLives) {
   state = won ? 'won' : 'dead';
   const antes = feito[etapa] || 0; let agora = 0;
   if (won) { metas.forEach((o, i) => { if (o.ok()) agora |= 1 << i; }); feito[etapa] = antes | agora; salva(); }
-  $('endT').textContent = won ? (ehChefe(etapa) ? 'Chefão derrotado!' : 'Fase concluída!') : (noLives ? 'Suas vidas acabaram!' : 'Seu exército caiu!');
-  $('endP').textContent = won ? 'Terminou com ' + n + ' tropas.' + (ehChefe(etapa) && !antes ? ' O mundo ' + (mundoDe(etapa) + 1) + ' foi aberto!' : '') : 'Vença a fase para ganhar as estrelas.';
+  const contou = valendo; fimTemp(won, agora);
+  $('endT').textContent = won ? (ehChefe(etapa) ? 'Chefão derrotado!' : 'Fase concluída!') : (noLives ? 'Os monstros passaram!' : 'Seu exército caiu!');
+  $('endP').textContent = won ? 'Terminou com ' + n + ' tropas.' + (ehChefe(etapa) && !antes ? ' O mundo ' + (mundoDe(etapa) + 1) + ' foi aberto!' : '') : contou ? 'Você perdeu 1 vida. ' + (temp.vidas ? `Resta${temp.vidas > 1 ? 'm' : ''} ${temp.vidas}.` : 'Era a última da temporada.') : 'Era treino: nenhuma vida perdida.';
   $('endO').innerHTML = listaObj(etapa, (o, i) => agora >> i & 1);
   $('endB').textContent = won ? 'Continuar' : 'Tentar de novo'; $('endM').hidden = won;
   const e = etapa; setTimeout(() => { if (!noMapa && etapa === e && state !== 'play') $('end').hidden = false; }, 700);
