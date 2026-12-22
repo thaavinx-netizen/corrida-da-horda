@@ -124,7 +124,7 @@ button.off{background:#d5daea;color:#5c6176;box-shadow:none}.x{position:absolute
   <button id="tFecha" class="x" aria-label="Fechar">×</button>
   <h2 id="tNome"></h2><p class="sub" id="tFim"></p>
   <div class="vd" id="tVidas"></div><p id="tMsg"></p>
-  <div id="tMarca"></div><p id="tNota">O ranking online e os prêmios ainda não estão ligados.</p>
+  <div id="tMarca"></div><p id="tNota">Quando ela termina, todos voltam à fase 1. Gold e visuais ficam. O ranking online e os prêmios ainda não estão ligados.</p>
   <div class="bts"><button id="tVida"></button><button id="tJoga" class="sec"></button></div>
 </div></div>
 <div class="ov" id="pausa" hidden><div class="card">
@@ -746,10 +746,25 @@ const tempAgora = () => Math.max(1, Math.floor((Date.now() - T_INICIO) / T_DURA)
 let temp = null, valendo = 0, alvo = 0; // valendo: temporada em que a partida conta (0 = treino); alvo: fase a jogar ao sair da janela
 try { temp = JSON.parse(localStorage.getItem('hordex-temporada')); } catch (e) {}
 const salvaTemp = () => { try { localStorage.setItem('hordex-temporada', JSON.stringify(temp)); } catch (e) {} };
-const marcaTemp = f => { const l = Object.keys(f).map(Number); return { longe: l.length ? Math.max(...l) : 0, est: l.reduce((s, e) => s + conta(f[e]), 0) }; };
+// fase mais longe: a partir da 2ª temporada vale a sequência desde a fase 1, para ninguém pular em treino as que não venceu com vida
+const marcaTemp = ({ id, fases: f }) => { const l = Object.keys(f).map(Number); let longe = 0; if (id > 1) while (f[longe + 1]) longe++; else if (l.length) longe = Math.max(...l);
+  return { longe, est: l.reduce((s, e) => s + conta(f[e]), 0) }; };
+// Na virada todos voltam à fase 1: mapa e estrelas recomeçam, gold e visuais ficam (hordex-loja).
+// A temporada que sai fica guardada por número; se o relógio do aparelho estava errado e voltou, ela é retomada como estava.
+let remapa = false, novidade = false; // remapa: o mapa na tela é da temporada anterior; novidade: avisar que recomeçou
 function viraTemp() {
   const id = tempAgora(); if (temp && temp.id === id && temp.fases) return;
-  temp = { id, vidas: VIDAS, gratis: 0, fases: {}, antes: temp && temp.fases ? { id: temp.id, ...marcaTemp(temp.fases) } : null }; salvaTemp();
+  const velha = temp && temp.fases ? temp : null; let volta = null;
+  try {
+    if (velha) localStorage.setItem('hordex-temporada-' + velha.id, JSON.stringify({ temp: velha, feito }));
+    volta = JSON.parse(localStorage.getItem('hordex-temporada-' + id));
+  } catch (e) {}
+  if (volta && volta.temp && volta.feito) { temp = volta.temp; feito = volta.feito; }
+  else {
+    temp = { id, vidas: VIDAS, gratis: 0, fases: {}, antes: velha ? { id: velha.id, ...marcaTemp(velha) } : null };
+    if (velha || id > 1) { feito = {}; novidade = true; } // na temporada 1, quem já jogava continuou de onde estava
+  }
+  remapa = true; salva(); salvaTemp();
 }
 function fimTemp(won, bits) {
   viraTemp(); if (valendo !== temp.id) return;
@@ -764,12 +779,12 @@ const coracoes = () => Array.from({ length: VIDAS }, (_, i) => `<svg class="${i 
 const nomeEtapa = e => e ? `Mundo ${mundoDe(e)}, ${ehChefe(e) ? 'chefão' : 'fase ' + faseDe(e)}` : 'Nenhuma ainda';
 const poe = (id, k, v) => { const o = $(id); if (o['_' + k] !== v) o[k] = o['_' + k] = v; };
 function desenhaTemp() {
-  viraTemp(); const v = temp.vidas, resta = dura(tempFim() - Date.now()), m = marcaTemp(temp.fases), falta = faltaVida(), A = temp.antes;
+  viraTemp(); const v = temp.vidas, resta = dura(tempFim() - Date.now()), m = marcaTemp(temp), falta = faltaVida(), A = temp.antes;
   poe('tbNome', 'textContent', 'Temporada ' + temp.id); poe('tbFim', 'textContent', v ? 'Faltam ' + resta : 'Sem vidas'); poe('tbVidas', 'innerHTML', coracoes());
   $('tempB').setAttribute('aria-label', `Temporada ${temp.id}, ${v} de ${VIDAS} vidas`);
   if ($('temp').hidden) return;
   poe('tNome', 'textContent', 'Temporada ' + temp.id); poe('tFim', 'textContent', 'Termina em ' + resta); poe('tVidas', 'innerHTML', coracoes());
-  poe('tMsg', 'textContent', v ? 'Perder ou abandonar uma fase custa 1 vida.' : 'Suas vidas acabaram. Em treino você joga normalmente, mas não conta para a temporada.');
+  poe('tMsg', 'textContent', novidade ? 'Temporada nova! O mapa recomeçou da fase 1. Seu gold e seus visuais continuam.' : v ? 'Perder ou abandonar uma fase custa 1 vida.' : 'Suas vidas acabaram. Em treino você joga normalmente, mas não conta para a temporada.');
   poe('tMarca', 'innerHTML', `<div><span>Fase mais longe</span><b>${nomeEtapa(m.longe)}</b></div><div><span>Estrelas</span><b>${m.est}</b></div>` + (A ? `<div><span>Temporada ${A.id}</span><b>${nomeEtapa(A.longe)}</b></div>` : ''));
   $('tVida').hidden = v > 0; $('tVida').disabled = falta > 0; $('tVida').className = falta ? 'off' : '';
   poe('tVida', 'textContent', falta ? 'Vida grátis em ' + dura(falta) : 'Pegar 1 vida grátis');
@@ -777,13 +792,15 @@ function desenhaTemp() {
 }
 function abreTemp(e = 0) { alvo = e; $('temp').hidden = false; desenhaTemp(); }
 // toda partida começa por aqui: sem vidas, mostra antes a janela da temporada
-function tentaJogar(e) { viraTemp(); if (temp.vidas > 0) joga(e); else { if (!noMapa) abreMapa(e); abreTemp(e); } }
+function tentaJogar(e) { viraTemp(); if (e > liberada()) abreMapa(); else if (temp.vidas > 0) joga(e); else { if (!noMapa) abreMapa(e); abreTemp(e); } }
+const tentaTreino = e => { viraTemp(); if (e > liberada()) abreMapa(); else joga(e); };
 $('tempB').addEventListener('click', () => abreTemp());
-$('tFecha').addEventListener('click', () => { $('temp').hidden = true; });
-$('temp').addEventListener('click', e => { if (e.target === $('temp')) $('temp').hidden = true; });
+$('tFecha').addEventListener('click', () => fechaTemp());
+$('temp').addEventListener('click', e => { if (e.target === $('temp')) fechaTemp(); });
 $('tVida').addEventListener('click', () => { pegaVida(); desenhaTemp(); });
-$('tJoga').addEventListener('click', () => { toque(); $('temp').hidden = true; joga(alvo); });
-setInterval(() => { if (noMapa && !document.hidden) desenhaTemp(); }, 1000);
+$('tJoga').addEventListener('click', () => { toque(); fechaTemp(); tentaTreino(alvo); });
+const fechaTemp = () => { $('temp').hidden = true; novidade = false; };
+setInterval(() => { if (!noMapa || document.hidden) return; viraTemp(); if (remapa) abreMapa(); else desenhaTemp(); }, 1000);
 
 // ---------- mapa de fases ----------
 const LUGAR = [[70, 672], [190, 680], [318, 656], [246, 568], [112, 552], [66, 456], [186, 442], [318, 428], [312, 332], [112, 332], [214, 224]];
@@ -805,7 +822,7 @@ function desenhaMapa() {
   $('antes').disabled = mundo <= 1; $('depois').disabled = mundo >= max; // nunca mostra mundos à frente
   desenhaTemp();
 }
-function abreMapa(e) { salvaLoja(); mostraGold(); noMapa = true; pausado = false; state = 'menu'; mundo = mundoDe(e || liberada()); $('hud').style.visibility = 'hidden'; $('mapa').hidden = false; $('mapa').style.display = ''; desenhaMapa(); }
+function abreMapa(e) { viraTemp(); if (remapa) { remapa = false; e = 0; $('ficha').hidden = true; $('temp').hidden = true; } salvaLoja(); mostraGold(); noMapa = true; pausado = false; state = 'menu'; mundo = mundoDe(e || liberada()); $('hud').style.visibility = 'hidden'; $('mapa').hidden = false; $('mapa').style.display = ''; desenhaMapa(); if (novidade) abreTemp(); }
 function joga(e) {
   noMapa = false; $('mapa').style.display = 'none'; $('hud').style.visibility = ''; startLevel(e);
   $('hint').style.opacity = e === 1 && !feito[1] ? 1 : 0; setTimeout(() => $('hint').style.opacity = 0, 4500);
