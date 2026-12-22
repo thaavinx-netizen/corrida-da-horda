@@ -136,7 +136,7 @@ button.off{background:#d5daea;color:#5c6176;box-shadow:none}.x{position:absolute
   <h2 id="tNome"></h2><p class="sub" id="tFim"></p>
   <div class="vd" id="tVidas"></div><p id="tMsg"></p>
   <div id="tMarca"></div><p id="tNota">Quando ela termina, todos voltam à fase 1. Gold e visuais ficam. O ranking online e os prêmios ainda não estão ligados.</p>
-  <div class="bts"><button id="tVida"></button><button id="tJoga" class="sec"></button></div>
+  <div class="bts"><button id="tVida"></button><button id="tJoga" class="sec"></button><button id="tReset" class="sec">Resetar temporada (teste)</button><!-- TESTE: remover antes da loja --></div>
 </div></div>
 <div class="ov" id="escolha" hidden><div class="card">
   <h2>Escolha uma melhoria</h2><p class="sub">Vale só até o fim desta partida</p>
@@ -805,7 +805,9 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && sta
 // Sem vidas, a pessoa joga em treino: ganha estrelas e abre fases, mas nada conta para a temporada.
 // Tudo fica no aparelho (relógio e localStorage podem ser alterados): ranking e prêmios precisam de um servidor que confira.
 const HORA = 36e5, T_DURA = 14 * 24 * HORA, T_INICIO = Date.UTC(2026, 11, 21, 3), VIDAS = 3, ESPERA = 24 * HORA; // começa à meia-noite de Brasília
-const tempAgora = () => Math.max(1, Math.floor((Date.now() - T_INICIO) / T_DURA) + 1), tempFim = () => T_INICIO + temp.id * T_DURA;
+// TESTE, remover antes de publicar na loja (buscar por "TESTE", "pulo" e "tReset"): cada toque no botão adianta uma temporada, sem mudar a data de fim
+let pulo = 0; try { pulo = Math.max(0, Math.floor(+localStorage.getItem('hordex-teste-pulo') || 0)); } catch (e) {}
+const tempAgora = () => Math.max(1, Math.floor((Date.now() - T_INICIO) / T_DURA) + 1) + pulo, tempFim = () => T_INICIO + (temp.id - pulo) * T_DURA;
 let temp = null, valendo = 0, alvo = 0; // valendo: temporada em que a partida conta (0 = treino); alvo: fase a jogar ao sair da janela
 try { temp = JSON.parse(localStorage.getItem('hordex-temporada')); } catch (e) {}
 const salvaTemp = () => { try { localStorage.setItem('hordex-temporada', JSON.stringify(temp)); } catch (e) {} };
@@ -862,6 +864,14 @@ $('tFecha').addEventListener('click', () => fechaTemp());
 $('temp').addEventListener('click', e => { if (e.target === $('temp')) fechaTemp(); });
 $('tVida').addEventListener('click', () => { pegaVida(); desenhaTemp(); });
 $('tJoga').addEventListener('click', () => { toque(); fechaTemp(); tentaTreino(alvo); });
+{ // TESTE: pede um segundo toque para não apagar o progresso sem querer
+  const b = $('tReset'), nome = b.textContent; let certeza = 0;
+  b.addEventListener('click', () => {
+    if (Date.now() > certeza) { certeza = Date.now() + 4000; b.textContent = 'Toque de novo para confirmar'; setTimeout(() => { b.textContent = nome; }, 4000); return; }
+    certeza = 0; b.textContent = nome; pulo++; try { localStorage.setItem('hordex-teste-pulo', pulo); } catch (e) {}
+    abreMapa();
+  });
+}
 const fechaTemp = () => { $('temp').hidden = true; novidade = false; };
 setInterval(() => { if (!noMapa || document.hidden) return; viraTemp(); if (remapa) abreMapa(); else desenhaTemp(); }, 1000);
 
