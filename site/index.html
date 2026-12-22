@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Hordex</title>
-<meta name="claude:search" content="Hordex, jogo 3D no navegador no estilo dos anúncios de jogos mobile com um toque de tower defense: um exército de besteiros 3D de capuz verde dispara flechas sozinho numa horda de goblins, kobolds, gnolls e trolls que desce correndo em filas por 5 zonas da pista. Os soldados ganhos nos portões se fundem em besteiros cada vez maiores. O jogo abre em um mapa de fases (10 fases e um chefão por mundo), e cada fase tem 3 objetivos que valem estrelas. Arraste para mirar; cada inimigo que passa tira uma vida. Derrote o chefão orc no fim de cada fase. Céu, castelo no horizonte e cenário em pixel art.">
+<meta name="claude:search" content="Hordex, jogo 3D no navegador no estilo dos anúncios de jogos mobile com toque de tower defense e roguelike: um exército de besteiros de capuz verde dispara sozinho numa horda de esqueletos que desce a pista. Matar monstros dá nível, e cada nível deixa escolher 1 de 3 poderes que duram a temporada de 30 dias. Mapa com 10 fases e um chefão orc por mundo, 3 estrelas por fase, loja de visuais. Arraste para mirar. Céu, castelo e cenário em pixel art.">
 <meta name="theme-color" content="#2f8ffc">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,7 +27,7 @@ canvas{display:block;width:100vw;height:100vh}
 #boss i{display:block;height:100%;width:100%;background:#ff3d5a}
 #count{position:absolute;transform:translate(-50%,-100%);background:#2f7bff;color:#fff;font-weight:800;font-size:22px;padding:0 12px;border-radius:12px;border:3px solid #fff;box-shadow:0 4px 0 #0003;white-space:nowrap}
 .fx{position:absolute;transform:translate(-50%,-50%);font-weight:800;font-size:40px;color:#fff;-webkit-text-stroke:2px #1d2440;paint-order:stroke;text-shadow:0 4px 0 #0004;white-space:nowrap}
-#hint{position:absolute;bottom:8%;left:50%;transform:translateX(-50%);background:#1d2440cc;color:#fff;padding:6px 18px;border-radius:14px;font-weight:600;font-size:17px;transition:opacity .6s;text-align:center;width:max-content;max-width:90vw}
+#hint{position:absolute;bottom:max(8%,56px);left:50%;transform:translateX(-50%);background:#1d2440cc;color:#fff;padding:6px 18px;border-radius:14px;font-weight:600;font-size:17px;transition:opacity .6s;text-align:center;width:max-content;max-width:90vw}
 .ov{position:fixed;inset:0;display:grid;place-items:center;background:#1d244055;padding:16px}
 .ov[hidden]{display:none}
 .card{background:#fff;border-radius:28px;padding:28px 32px;text-align:center;max-width:420px;width:100%;box-shadow:0 10px 0 #0003}
@@ -86,34 +86,40 @@ button.off{background:#d5daea;color:#5c6176;box-shadow:none}.x{position:absolute
 .itens .foto{width:100%;height:76px;object-fit:contain;display:block}.itens .foto.fl{height:46px;image-rendering:pixelated}
 .itens small{font-size:14px;font-weight:600;color:#5c6176}.itens small.gold{font-weight:800;color:#1d2440;gap:4px}.itens small img{width:16px;height:16px}
 #compra{position:sticky;bottom:0;width:100%;margin-top:14px;font-size:19px;padding:8px 12px}#compra:disabled{background:#d5daea;color:#5c6176;box-shadow:none}
-/* melhorias da partida */
+/* nível e poderes */
 #escolha{z-index:3}#escolha .card{padding:22px 16px}#escolha h2{font-size:29px}#escolha .sub{margin-bottom:14px}
-#cartas{display:grid;gap:10px}
-#cartas button{display:flex;align-items:center;gap:14px;width:100%;min-height:84px;padding:10px 14px;text-align:left;background:#eef2fb;color:#1d2440;box-shadow:0 5px 0 #b4bbd0;font-size:20px;line-height:1.15}
-#cartas button:active{box-shadow:0 1px 0 #b4bbd0}#cartas small{display:block;margin-top:2px;font-size:15px;font-weight:600;line-height:1.25;color:#5c6176}
-#cartas em{font-style:normal;font-size:14px;background:#1d2440;color:#fff;border-radius:8px;padding:0 8px;margin-left:8px;white-space:nowrap}
-.mi{display:grid;place-items:center;flex:none;width:56px;height:56px;border-radius:14px}.mi svg{width:38px;height:38px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-#mel{position:absolute;left:12px;top:94px;display:grid;gap:6px}#mel div{position:relative}#mel .mi{width:34px;height:34px;border-radius:10px;border:2px solid #fff}#mel .mi svg{width:24px;height:24px}
-#mel b{position:absolute;left:26px;top:16px;min-width:20px;padding:0 4px;border-radius:10px;background:#1d2440;color:#fff;font-size:14px;line-height:20px;text-align:center}
-#prog{position:relative}#prog u{position:absolute;top:2px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#ffd23f;border:2px solid #1d2440}#prog u.foi{background:#fff;opacity:.6}
+#cartas{display:grid;gap:12px}
+#cartas button{display:flex;align-items:center;gap:14px;width:100%;min-height:104px;padding:12px 14px;text-align:left;background:#eef2fb;color:#1d2440;box-shadow:0 5px 0 #b4bbd0;font-size:21px;line-height:1.15}
+#cartas button:active{box-shadow:0 1px 0 #b4bbd0}#cartas button>span:last-child{flex:1}#cartas small{display:block;margin-top:4px;font-size:16px;font-weight:600;line-height:1.25;color:#5c6176}
+#cartas em,.pd em{font-style:normal;font-weight:800;font-size:14px;background:#1d2440;color:#fff;border-radius:8px;padding:0 8px;white-space:nowrap;float:right;margin-left:8px;line-height:22px}
+#escolha.esp h2{color:#7a2ff0}#escolha.esp #cartas button{background:#7a2ff0;color:#fff;box-shadow:0 5px 0 #4a129e}#escolha.esp #cartas small{color:#eadcff}#escolha.esp .mi{background:#4a129e!important}
+.mi{display:grid;place-items:center;flex:none;width:64px;height:64px;border-radius:16px}.mi svg{width:42px;height:42px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#nivelB{position:absolute;left:12px;right:12px;bottom:12px;height:30px;border-radius:12px;background:#1d2440cc;border:2px solid #fff;overflow:hidden;color:#fff;font-weight:800;font-size:16px;line-height:26px}
+#nivelB i{position:absolute;inset:0;width:0;background:#7a2ff0}#nivelB span{position:relative;display:flex;justify-content:space-between;padding:0 12px;font-variant-numeric:tabular-nums}
+#abreP{position:absolute;left:14px;top:176px;width:126px;height:58px;min-height:0;padding:0;border-radius:16px;font-size:18px;line-height:1.15;background:#7a2ff0;box-shadow:0 5px 0 #4a129e}#abreP small{display:block;font-size:14px;font-weight:600}
+#poderes{z-index:4}#poderes .card{position:relative;padding:22px 16px;max-height:calc(100vh - 32px);display:flex;flex-direction:column}
+#pLista{overflow-y:auto;touch-action:pan-y;text-align:left;margin-top:14px}#pLista h3{margin:10px 0 6px;font-size:18px}#pLista p{margin:0;font-size:16px;text-align:center;color:#5c6176;font-weight:600}
+.pd{display:flex;align-items:center;gap:10px;background:#eef2fb;border-radius:14px;padding:6px 10px;margin-bottom:6px;font-weight:800;font-size:17px;line-height:1.2}.pd>span:last-child{flex:1}.pd small{display:block;font-weight:600;font-size:14px;color:#5c6176}.pd .mi{width:42px;height:42px;border-radius:12px}.pd .mi svg{width:28px;height:28px}
+#endA{margin:0 0 10px;font-weight:800}
 @media (prefers-reduced-motion:reduce){.no.atual button{animation:none}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="hud">
-  <div id="top"><div id="lvl">Fase 1</div><div id="lives"><svg width="22" height="22" viewBox="0 0 24 24" fill="#2f7bff" stroke="#1d2440" stroke-width="2" stroke-linejoin="round" role="img" aria-label="Defesa"><path d="M12 2l8 3v6c0 5.500-3.500 9-8 11-4.500-2-8-5.500-8-11V5z"/></svg><b id="livesN">15</b></div><div id="prog"><i></i><span id="marcos"></span></div><button id="fs" aria-label="Pausar">❚❚</button></div>
+  <div id="top"><div id="lvl">Fase 1</div><div id="lives"><svg width="22" height="22" viewBox="0 0 24 24" fill="#2f7bff" stroke="#1d2440" stroke-width="2" stroke-linejoin="round" role="img" aria-label="Defesa"><path d="M12 2l8 3v6c0 5.500-3.500 9-8 11-4.500-2-8-5.500-8-11V5z"/></svg><b id="livesN">15</b></div><div id="prog"><i></i></div><button id="fs" aria-label="Pausar">❚❚</button></div>
   <div id="meta"></div>
-  <div id="mel"></div>
   <div id="ouroP" class="gold"></div>
   <div id="boss"><span id="bossN">CHEFÃO</span><div><i></i></div></div>
   <div id="count">5</div>
+  <div id="nivelB"><i></i><span><b></b><b></b></span></div>
   <div id="hint">Arraste (ou use ← →) para mover. Passe pelos portões azuis!</div>
 </div>
 <div id="mapa"><div id="palco">
   <svg class="trilha" width="390" height="844" viewBox="0 0 390 844" aria-hidden="true"><path d="M70 672 C90 673 149 683 190 680 C231 677 309 675 318 656 C327 637 280 585 246 568 C212 551 142 571 112 552 C82 533 54 474 66 456 C78 438 144 447 186 442 C228 437 297 446 318 428 C339 410 346 348 312 332 C278 316 128 350 112 332 C96 314 197 242 214 224" fill="none" stroke="#ffffffe6" stroke-width="10" stroke-linecap="round" stroke-dasharray="2 18"/></svg>
   <div id="topoM"><button id="antes" aria-label="Mundo anterior">‹</button><div>Mundo <b id="mundoN">1</b><h1 id="mundoT"></h1><span><svg class="st on" viewBox="0 0 24 24"><use href="#estrela"/></svg><b id="mundoE"></b></span></div><button id="depois" aria-label="Voltar ao mundo seguinte">›</button></div>
   <div id="nos"></div>
+  <button id="abreP">Poderes<small></small></button>
   <button id="abreLoja">Loja<span class="gold" id="ouroM"></span></button>
   <button id="tempB"><span><span id="tbNome"></span><small id="tbFim"></small></span><span class="vd" id="tbVidas"></span></button>
 </div></div>
@@ -131,15 +137,20 @@ button.off{background:#d5daea;color:#5c6176;box-shadow:none}.x{position:absolute
   <h3>Flechas</h3><div class="itens" id="iFlecha"></div>
   <button id="compra"></button>
 </div></div>
+<div class="ov" id="poderes" hidden><div class="card">
+  <button id="fechaP" class="x" aria-label="Fechar">×</button>
+  <h2 id="pN"></h2><p class="sub" id="pS"></p>
+  <div id="pLista"></div>
+</div></div>
 <div class="ov" id="temp" hidden><div class="card">
   <button id="tFecha" class="x" aria-label="Fechar">×</button>
   <h2 id="tNome"></h2><p class="sub" id="tFim"></p>
   <div class="vd" id="tVidas"></div><p id="tMsg"></p>
-  <div id="tMarca"></div><p id="tNota">Quando ela termina, todos voltam à fase 1. Gold e visuais ficam. O ranking online e os prêmios ainda não estão ligados.</p>
+  <div id="tMarca"></div><p id="tNota">Quando ela termina, todos voltam à fase 1, e o nível e os poderes zeram. Gold e visuais ficam. O ranking online e os prêmios ainda não estão ligados.</p>
   <div class="bts"><button id="tVida"></button><button id="tJoga" class="sec"></button><button id="tReset" class="sec">Resetar temporada (teste)</button><!-- TESTE: remover antes da loja --></div>
 </div></div>
 <div class="ov" id="escolha" hidden><div class="card">
-  <h2>Escolha uma melhoria</h2><p class="sub">Vale só até o fim desta partida</p>
+  <h2 id="eT"></h2><p class="sub" id="eS"></p>
   <div id="cartas"></div>
 </div></div>
 <div class="ov" id="pausa" hidden><div class="card">
@@ -149,6 +160,7 @@ button.off{background:#d5daea;color:#5c6176;box-shadow:none}.x{position:absolute
 <div class="ov" id="end" hidden><div class="card">
   <h2 id="endT"></h2><p class="sub" id="endP"></p>
   <ul class="obj" id="endO"></ul>
+  <p id="endA"></p>
   <p class="gold" id="endG"></p>
   <div class="bts"><button id="endB"></button><button id="endM" class="sec">Voltar ao mapa</button></div>
 </div></div>
@@ -597,7 +609,7 @@ function novoTipo() {
 function soltaFilas() {
   if (!filas.length) { if (dist < nextWave) return; novaRodada(); }
   for (const f of filas) while (f.k > 0 && dist >= f.at) {
-    const ty = f.elite ? 1 + Math.floor(Math.random() * 3) : novoTipo(), elite = !!f.elite, hp = elite ? vidaElite(level) : ETYPES[ty].hp + (enemyHp - 1); f.elite = false;
+    const ty = f.elite ? 1 + Math.floor(Math.random() * 3) : novoTipo(), elite = !!f.elite, hp = elite ? vidaElite(level) * vidaMundo(etapa) : (ETYPES[ty].hp + enemyHp - 1) * vidaMundo(etapa); f.elite = false;
     if (enemies.length < 300) enemies.push({ x: zonaX(f.z), z: -88 + (dist - f.at) * ENV / SPEED, hp, max: hp, ph: Math.random() * 6, k: ty, elite });
     f.k--; f.at += (elite ? 3.2 : 1.9 + (ETYPES[ty].h - 1.4)) * SPEED / ENV; // distância até o próximo da fila
   }
@@ -615,10 +627,10 @@ const liberada = () => { let e = 1; while (feito[e]) e++; return e; };
 // depois da fase 10 a dificuldade continua subindo, mas devagar: os mundos não acabam
 function dificuldade(e) { const L = (mundoDe(e) - 1) * 10 + Math.min(10, faseDe(e)); return L <= 10 ? L : 10 + 4 * Math.log(L / 10); }
 // toda fase termina com um chefe; o da 11ª etapa é o chefão: maior, com mais vida e golpes mais fortes
-const vidaChefe = e => { const L = dificuldade(e); return Math.round(ehChefe(e) ? 120 + 180 * L : 300 + 70 * L); };
+const VIDA_MUNDO = 1.12, vidaMundo = e => VIDA_MUNDO ** (mundoDe(e) - 1); // cada mundo dá 12% mais vida a monstros, elites e chefes
+const vidaChefe = e => { const L = dificuldade(e); return Math.round((ehChefe(e) ? 120 + 180 * L : 300 + 70 * L) * vidaMundo(e)); };
 // O tempo conta desde que o chefe aparece: 7 s até as flechas alcançarem ele, mais o tempo para derrubar a vida com o exército cheio.
-// Com melhorias comuns dá com folga; sem nenhuma que ajude no dano fica justo.
-const tempoChefe = e => Math.round(8.5 + vidaChefe(e) / 260);
+const tempoChefe = e => Math.round(9 + vidaChefe(e) / 240);
 const objetivos = e => { const q = tempoChefe(e), nome = ehChefe(e) ? 'chefão' : 'chefe'; return [
   { t: ehChefe(e) ? 'Derrotar o chefão' : 'Concluir a fase', ok: () => state === 'won' },
   { t: 'Não tomar dano', d: 'nenhum monstro passa nem encosta', c: () => 'Sem dano', ok: () => !dano },
@@ -630,50 +642,177 @@ function mostraMeta() {
   if (h !== mostraMeta.h) $('meta').innerHTML = mostraMeta.h = h;
 }
 
-// ---------- melhorias (rogue like) ----------
-// Em 3 pontos da fase o jogo para e oferece 3 melhorias sorteadas; a pessoa fica com 1. Repetir soma o efeito.
-// Valem só naquela partida: nada é guardado, então o ranking continua igual para todos.
-const MARCOS = [0.14, 0.42, 0.7]; // em que parte da fase vem cada escolha
-const MELHORIAS = {
-  duplo: { t: 'Tiro duplo', d: 'Dispara 40% mais flechas', c: '#2f7bff', i: '<path d="M4 16L16 4M10 4h6v6M9 21L21 9M21 15V9h-6"/>' },
-  forte: { t: 'Flecha afiada', d: 'Cada flecha causa 50% mais dano', c: '#d7263d', i: '<path d="M12 2l5 8-5 3-5-3zM12 13v9M8 19l4-3 4 3"/>' },
-  fura: { t: 'Flecha perfurante', d: 'A flecha atravessa mais 1 monstro', c: '#7a3ff2', i: '<circle cx="12" cy="12" r="6"/><path d="M2 12h20M18 8l4 4-4 4"/>' },
-  explode: { t: 'Explosão', d: 'Monstro morto explode e fere os vizinhos', c: '#e8590c', i: '<path d="M12 2l2.500 5.500L20 5l-2 5.500 4 3-5 1.500.5 6L12 18l-5.500 3 .5-6-5-1.500 4-3L4 5l5.500 2.500z"/>' },
-  gelo: { t: 'Flecha de gelo', d: 'Monstro atingido corre 30% mais devagar', c: '#1098ad', i: '<path d="M12 2v20M3.300 7l17.400 10M20.700 7L3.300 17M9 3.500l3 3 3-3M9 20.500l3-3 3 3"/>' },
-  caca: { t: 'Caça aos grandes', d: 'Dobra o dano em elites e no chefe', c: '#5b2333', i: '<circle cx="12" cy="12" r="8"/><path d="M12 1v6M12 17v6M1 12h6M17 12h6"/>' },
-  tropa: { t: 'Reforços', d: 'Ganha 25 soldados na hora', c: '#2b8a3e', i: '<circle cx="9" cy="7" r="4"/><path d="M2 21c0-5 3-7 7-7s7 2 7 7M19 6v8M15.500 10h7"/>' },
-  escudo: { t: 'Escudo', d: 'Segura 5 monstros que passariam ou bateriam, sem dano', c: '#b97a00', i: '<path d="M12 2l8 3v6c0 5.500-3.500 9-8 11-4.500-2-8-5.500-8-11V5zM8 12l3 3 5-6"/>' },
+// ---------- nível e poderes (rogue like da temporada) ----------
+// Cada monstro morto pelo exército vale 1 abate. Encher a barra dá 1 nível, e cada nível deixa escolher 1 de 3 poderes.
+// Nível, barra e poderes duram a temporada: ficam em temp.rl, então zeram na virada junto com ela. Perder a fase não tira nada.
+const ABATES_BASE = 40, ABATES_NIVEL = 8, GOLD_NIVEL = 50; // abates para o nível N: 40 + 8 × N; gold quando não sobra poder para escolher
+const abatesPara = N => ABATES_BASE + ABATES_NIVEL * N;
+const TETO = { comum: 10, especial: 3 }, COR = { ataque: '#d7263d', exercito: '#2b8a3e', defesa: '#2f7bff', sorte: '#b97a00', especial: '#7a2ff0' };
+const pct = (v, s = '+') => l => s + (v * l).toLocaleString('pt-BR') + '%', mais = v => l => '+' + v * l;
+// g: grupo, t: nome, d: o que muda, f: valor total no nível l, i: ícone
+const PODERES = {
+  pontas: { g: 'ataque', t: 'Pontas Afiadas', d: 'Dano das flechas', f: pct(3), i: '<path d="M12 2l5 8-5 3-5-3zM12 13v9M8 19l4-3 4 3"/>' },
+  maos: { g: 'ataque', t: 'Mãos Rápidas', d: 'Velocidade de tiro', f: pct(3), i: '<path d="M3 6h9M2 12h7M3 18h9M13 5l7 7-7 7"/>' },
+  olho: { g: 'ataque', t: 'Olho de Águia', d: 'Chance de causar dano em dobro', f: pct(2), i: '<path d="M2 12c5-8 15-8 20 0-5 8-15 8-20 0z"/><circle cx="12" cy="12" r="3"/>' },
+  certeiro: { g: 'ataque', t: 'Golpe Certeiro', d: 'Força do dano em dobro', f: pct(10), i: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 12l9-9"/>', pede: 'olho' },
+  elites: { g: 'ataque', t: 'Caçador de Elites', d: 'Dano em elites', f: pct(5), i: '<path d="M4 18h16M4 15l-1-9 5 4 4-7 4 7 5-4-1 9z"/>' },
+  chefes: { g: 'ataque', t: 'Caçador de Chefes', d: 'Dano em chefes', f: pct(4), i: '<path d="M5 11a7 7 0 0 1 14 0c0 3-1 4-3 5v4H8v-4c-2-1-3-2-3-5zM9 11h1M14 11h1M12 16v4M4 7L2 3M20 7l2-4"/>' },
+  perfura: { g: 'ataque', t: 'Flecha Perfurante', d: 'Chance de atravessar o monstro', f: pct(2), i: '<circle cx="12" cy="12" r="6"/><path d="M2 12h20M18 8l4 4-4 4"/>' },
+  dupla: { g: 'ataque', t: 'Flecha Dupla', d: 'Chance de atirar duas flechas', f: pct(2), i: '<path d="M4 16L16 4M10 4h6v6M9 21L21 9M21 15V9h-6"/>' },
+  longo: { g: 'ataque', t: 'Arco Longo', d: 'Alcance das flechas', f: pct(3), i: '<path d="M7 3c9 3 9 15 0 18M7 3v18M3 12h18M17 8l4 4-4 4"/>' },
+  emboscada: { g: 'ataque', t: 'Emboscada', d: 'Dano em monstro com a vida cheia', f: pct(5), i: '<path d="M12 21C5 15.500 2 12 2 8.300A5.300 5.300 0 0 1 12 5.800 5.300 5.300 0 0 1 22 8.300C22 12 19 15.500 12 21zM12 9v6M9 12h6"/>' },
+  golpe: { g: 'ataque', t: 'Golpe Final', d: 'Dano em monstro com menos de meia vida', f: pct(4), i: '<path d="M12 21C5 15.500 2 12 2 8.300A5.300 5.300 0 0 1 12 5.800 5.300 5.300 0 0 1 22 8.300C22 12 19 15.500 12 21zM12 6l-2 5 4 2-2 6"/>' },
+  larga: { g: 'ataque', t: 'Flecha Larga', d: 'Área de acerto das flechas', f: pct(3), i: '<path d="M12 3v18M3 12h18M6 9l-3 3 3 3M18 9l3 3-3 3M9 6l3-3 3 3"/>' },
+  recrutas: { g: 'exercito', t: 'Recrutas', d: 'Tropas ao começar a fase', f: mais(1), i: '<circle cx="9" cy="7" r="4"/><path d="M2 21c0-5 3-7 7-7s7 2 7 7M19 6v8M15.500 10h7"/>' },
+  portao: { g: 'exercito', t: 'Portão Generoso', d: 'Tropas nos portões de +', f: pct(3), i: '<path d="M4 21V5h16v16M12 9v8M8 13h8"/>' },
+  negocio: { g: 'exercito', t: 'Bom Negócio', d: 'Perda nos portões de −', f: pct(4, '−'), i: '<path d="M4 21V5h16v16M8 13h8"/>' },
+  reforcos: { g: 'exercito', t: 'Reforços', d: 'Chance de ganhar 1 tropa por abate', f: pct(0.2), i: '<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20c0-4 2-6 6-6s6 2 6 6M14.500 14.500c5-1.500 7.500 1 7.500 5.500"/>' },
+  armadura: { g: 'defesa', t: 'Armadura', d: 'Chance de não perder a tropa no contato', f: pct(2), i: '<path d="M8 3L3 6l2 5 2-1v11h10V10l2 1 2-5-5-3c-1 3-7 3-8 0z"/>' },
+  pesado: { g: 'defesa', t: 'Escudo Pesado', d: 'Tropas que as elites derrubam', f: pct(4, '−'), i: '<path d="M12 2l8 3v6c0 5.500-3.500 9-8 11-4.500-2-8-5.500-8-11V5zM12 2v20M4 10h16"/>' },
+  pes: { g: 'defesa', t: 'Pés Firmes', d: 'Tropas que os chefes derrubam', f: pct(4, '−'), i: '<path d="M8 3h7v10l5 3v4H8zM8 16h5M4 21h17"/>' },
+  muralha: { g: 'defesa', t: 'Muralha', d: 'Defesa no começo da fase', f: mais(1), i: '<path d="M3 21V7h4v3h3V7h4v3h3V7h4v14zM3 15h18M9 15v6M15 15v6"/>' },
+  vigia: { g: 'defesa', t: 'Vigia', d: 'Chance de não perder defesa quando um monstro passa', f: pct(2), i: '<path d="M7 21l2-11h6l2 11M6 10h12M8 10V5l4-3 4 3v5M8 16h8"/>' },
+  lama: { g: 'defesa', t: 'Chão de Lama', d: 'Velocidade dos monstros', f: pct(1, '−'), i: '<path d="M2 16c3-3 5 0 8-2s5 1 7-1 4 1 5 2v5H2zM8 9v1M14 6v2M18 9v0"/>' },
+  bolso: { g: 'sorte', t: 'Bolso Fundo', d: 'Chance de cair moeda', f: pct(5), i: '<circle cx="12" cy="12" r="9"/><path d="M15 8.500c-2-1.500-6-1-6 1.200 0 2.600 6 1.600 6 4.300 0 2.500-4 3-6.300 1.200M12 6v12"/>' },
+  veterano: { g: 'sorte', t: 'Veterano', d: 'Quanto cada abate enche a barra', f: pct(2), i: '<path d="M12 2l3 6.500 7 .9-5.200 4.900 1.300 7.100L12 17.800l-6.100 3.600 1.300-7.100L2 9.400l7-.9z"/>' },
+  explode: { g: 'especial', t: 'Corpo Explosivo', d: 'Chance de o monstro explodir ao morrer', f: pct(12), i: '<path d="M12 2l2.500 5.500L20 5l-2 5.500 4 3-5 1.500.5 6L12 18l-5.500 3 .5-6-5-1.500 4-3L4 5l5.500 2.500z"/>' },
+  ricochete: { g: 'especial', t: 'Ricochete', d: 'Chance de a flecha pular para outro monstro', f: pct(12), i: '<path d="M3 20L10 6l5 10 6-12M16 4h5v5"/>' },
+  tempestade: { g: 'especial', t: 'Tempestade', d: 'Raio no monstro mais próximo', f: l => `a cada ${4 - l} s`, i: '<path d="M13 2L5 14h6l-1 8 9-13h-7z"/>' },
+  gelo: { g: 'especial', t: 'Flecha de Gelo', d: 'Chance de congelar e fazer receber mais dano', f: pct(6), i: '<path d="M12 2v20M3.300 7l17.400 10M20.700 7L3.300 17M9 3.500l3 3 3-3M9 20.500l3-3 3 3"/>' },
+  fogo: { g: 'especial', t: 'Flecha de Fogo', d: 'Queima por 3 s, dano por segundo', f: mais(2), i: '<path d="M12 2c1 5 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 1-2 2-5 1-9z"/>' },
+  chuva: { g: 'especial', t: 'Chuva de Flechas', d: 'Flechas que caem do céu a cada 8 s', f: mais(12), i: '<path d="M6 2v14M3 13l3 3 3-3M18 2v14M15 13l3 3 3-3M12 6v15M9 18l3 3 3-3"/>' },
+  leque: { g: 'especial', t: 'Tiro em Leque', d: 'Flechas na diagonal', f: mais(2), i: '<path d="M12 21V4M9 7l3-3 3 3M12 21L4 8M4 12V8h4M12 21l8-13M16 8h4v4"/>' },
+  furia: { g: 'especial', t: 'Fúria', d: 'Velocidade de tiro por 4 s ao matar elite', f: pct(25), i: '<path d="M4 20L16 8M13 5l6 6M16 8l4-4M20 20L8 8M11 5L5 11M8 8L4 4"/>' },
+  sagrado: { g: 'especial', t: 'Escudo Sagrado', d: 'Golpes bloqueados por fase', f: l => '' + l, i: '<path d="M12 2l8 3v6c0 5.500-3.500 9-8 11-4.500-2-8-5.500-8-11V5zM12 7v9M8.500 10.500h7"/>' },
+  fenix: { g: 'especial', t: 'Fênix', d: 'Uma vez por fase, o exército renasce com tropas', f: l => '' + 10 * l, i: '<path d="M12 21c-2-3-2-5 0-8 2 3 2 5 0 8zM12 13C10 7 6 5 2 5c0 6 4 9 10 8zM12 13c2-6 6-8 10-8 0 6-4 9-10 8zM12 9V3"/>' },
+  dourado: { g: 'especial', t: 'Portão Dourado', d: 'Chance de portão vermelho virar azul', f: pct(10), i: '<path d="M4 21V9a8 8 0 0 1 16 0v12M12 8l1.300 2.700 3 .4-2.200 2 .6 3-2.700-1.500L9.300 16l.6-3-2.200-2 3-.4z"/>' },
+  destino: { g: 'especial', t: 'Flecha do Destino', d: 'Vida dos chefes', f: pct(8, '−'), i: '<circle cx="12" cy="9" r="6"/><path d="M9 9h.1M15 9h.1M10 14v3h4v-3M4 22l16-5M20 22L4 17"/>' },
 };
-let mel = {}, escolhas = 0, escolhendo = false, escudo = 0, ritmo = 1; // ritmo: volta devagar depois da escolha, para dar tempo de pôr o dedo
-const nivel = k => mel[k] || 0;
-const danoEm = grande => (1 + 0.5 * nivel('forte')) * (grande ? 1 + nivel('caca') : 1);
-const icone = k => `<span class="mi" style="background:${MELHORIAS[k].c}"><svg viewBox="0 0 24 24" aria-hidden="true">${MELHORIAS[k].i}</svg></span>`;
-function mostraMel() {
-  $('mel').innerHTML = Object.keys(mel).map(k => { const q = k === 'escudo' ? escudo : mel[k]; return `<div role="img" aria-label="${MELHORIAS[k].t}"${k === 'escudo' && !q ? ' style="opacity:.4"' : ''}>${icone(k)}${q > 1 || k === 'escudo' ? `<b>${q}</b>` : ''}</div>`; }).join('');
-  $('marcos').innerHTML = MARCOS.map((m, i) => `<u class="${i < escolhas ? 'foi' : ''}" style="left:${m * levelLen / (levelLen + 40) * 100}%"></u>`).join('');
+const teto = k => PODERES[k].g === 'especial' ? TETO.especial : TETO.comum;
+// n: nível, a: abates na barra, p: poderes {nome: nível}, f: escolhas que faltam fazer, o: as 3 opções sorteadas para a próxima (ficam salvas ao fechar o app)
+const rl = () => temp.rl || (temp.rl = { n: 0, a: 0, p: {}, f: 0, o: null });
+const poder = k => temp && temp.rl && temp.rl.p[k] || 0;
+let treino = false; // a partida atual não conta para a temporada
+let escolhendo = false, depoisEscolha = null, ritmo = 1, nivelSujo = false, abatesFase = 0; // ritmo: volta devagar depois da escolha, para dar tempo de pôr o dedo
+let sagrado = 0, fenix = false, furiaT = 0, raioT = 0, chuvaT = 0;
+const sorteia = v => Math.floor(v) + (Math.random() < v % 1 ? 1 : 0); // bônus pequeno em número pequeno: a parte quebrada vira chance
+const icone = k => `<span class="mi" style="background:${COR[PODERES[k].g]}"><svg viewBox="0 0 24 24" aria-hidden="true">${PODERES[k].i}</svg></span>`;
+
+function contaAbate(e) {
+  if (state !== 'play') return;
+  abatesFase++;
+  if (e.elite && poder('furia')) furiaT = 4;
+  if (Math.random() < 0.002 * poder('reforcos')) { applyOp({ op: '+', v: 1 }); floatText('+1', squadX, 2.4, SZ, '#bfe0ff'); }
+  if (!valendo || valendo !== temp.id) return; // treino: os poderes funcionam, mas os abates não contam
+  const r = rl(); r.a += 1 + 0.02 * poder('veterano'); nivelSujo = true;
+  let subiu = false; while (r.a >= abatesPara(r.n + 1)) { r.a -= abatesPara(r.n + 1); r.n++; r.f++; subiu = true; }
+  if (subiu) salvaTemp();
 }
-function zeraMel() { mel = {}; escolhas = 0; escudo = 0; ritmo = 1; escolhendo = false; $('escolha').hidden = true; mostraMel(); }
-function ofereceMel() {
-  const resto = Object.keys(MELHORIAS), tres = [];
-  while (tres.length < 3) tres.push(resto.splice(Math.floor(Math.random() * resto.length), 1)[0]);
-  escolhendo = true; drag = false;
-  $('cartas').innerHTML = tres.map(k => `<button data-k="${k}" disabled>${icone(k)}<span>${MELHORIAS[k].t}${nivel(k) ? `<em>Nível ${nivel(k) + 1}</em>` : ''}<small>${MELHORIAS[k].d}</small></span></button>`).join('');
-  $('escolha').hidden = false;
-  setTimeout(() => { for (const b of $('cartas').children) b.disabled = false; }, 350); // quem estava tocando na tela não escolhe sem querer
+function mostraNivel() {
+  nivelSujo = false; const r = rl(), q = abatesPara(r.n + 1), [a, b] = $('nivelB').querySelectorAll('b');
+  a.textContent = 'Nível ' + r.n; b.textContent = !treino ? Math.floor(r.a) + '/' + q : 'Treino não conta'; $('nivelB').firstElementChild.style.width = Math.min(100, r.a / q * 100) + '%';
 }
-function pegaMel(k) {
-  if (!escolhendo) return;
-  mel[k] = nivel(k) + 1; escolhas++;
-  if (k === 'escudo') escudo += 5;
-  if (k === 'tropa') { applyOp({ op: '+', v: 25 }); floatText('+25', squadX, 2.4, SZ, '#bfe0ff'); }
-  escolhendo = false; ritmo = 0.15; $('escolha').hidden = true; mostraMel();
-  sfx('brilho', squadX, 1.4, SZ - 0.5, 2.4, 0.5, 0, 0.8);
+function mostraAbates(contou) { const r = rl(), q = Math.floor(abatesFase); $('endA').textContent = `${q} abate${q === 1 ? '' : 's'}${contou ? '' : ' (treino, não contam)'} · Nível ${r.n}`; }
+function iniciaPoderes() {
+  fechaEscolha(); ritmo = 1; abatesFase = 0; furiaT = 0; raioT = 1; chuvaT = 4;
+  sagrado = poder('sagrado'); fenix = poder('fenix') > 0; raioM.visible = false;
 }
-$('cartas').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) pegaMel(b.dataset.k); });
-// escudo: gasta 1 carga e evita o dano deste monstro
-function escudou(x) {
-  if (!escudo) return false;
-  escudo--; mostraMel(); floatText('Bloqueou', x, 1.6, SZ + 1, '#ffe08a'); burst(x, 0.8, SZ, colYel, 10); return true;
+function fechaEscolha() { escolhendo = false; depoisEscolha = null; $('escolha').hidden = true; }
+// mostra a próxima escolha pendente, se houver. depois: o que fazer quando não faltar mais nenhuma
+function ofereceNivel(depois) {
+  if (escolhendo) return;
+  const r = rl();
+  while (r.f > 0 && !r.o) {
+    const esp = (r.n - r.f + 1) % 10 === 0, resto = Object.keys(PODERES).filter(k => (PODERES[k].g === 'especial') === esp && poder(k) < teto(k) && (!PODERES[k].pede || poder(PODERES[k].pede)));
+    if (resto.length) { r.o = []; while (r.o.length < 3 && resto.length) r.o.push(resto.splice(Math.floor(Math.random() * resto.length), 1)[0]); }
+    else { r.f--; ganhaGold(GOLD_NIVEL); salvaLoja(); floatText(`+${GOLD_NIVEL} de gold`, squadX, 2.4, SZ, '#ffe08a'); }
+    salvaTemp();
+  }
+  if (r.f <= 0) { if (depois) depois(); return; }
+  const N = r.n - r.f + 1, esp = PODERES[r.o[0]].g === 'especial';
+  escolhendo = true; depoisEscolha = depois || null; drag = false;
+  $('escolha').classList.toggle('esp', esp); $('eT').textContent = `Nível ${N}!`; $('eS').textContent = esp ? 'Escolha um poder especial' : 'Escolha um poder';
+  $('cartas').innerHTML = r.o.map(k => { const P = PODERES[k], l = poder(k); return `<button data-k="${k}">${icone(k)}<span><em>${l + 1}/${teto(k)}</em>${P.t}<small>${P.d}: ${l ? P.f(l) + ' → ' : ''}<b>${P.f(l + 1)}</b></small></span></button>`; }).join('');
+  $('escolha').hidden = false; escolhaEm = performance.now();
+}
+let escolhaEm = 0;
+function pegaPoder(k) {
+  const r = rl(); if (!escolhendo || !r.o || !r.o.includes(k)) return;
+  r.p[k] = poder(k) + 1; r.f--; r.o = null; salvaTemp();
+  if (state === 'play') {
+    if (k === 'muralha') $('livesN').textContent = ++lives;
+    if (k === 'sagrado') sagrado++;
+    if (k === 'fenix' && r.p[k] === 1) fenix = true;
+    sfx('brilho', squadX, 1.4, SZ - 0.5, 2.4, 0.5, 0, 0.8);
+  }
+  const d = depoisEscolha; fechaEscolha(); ritmo = 0.15; mostraNivel(); $('abreP').lastElementChild.textContent = 'Nível ' + r.n;
+  ofereceNivel(d);
+}
+$('cartas').addEventListener('click', e => { const b = e.target.closest('button'); if (b && performance.now() - escolhaEm > 500) pegaPoder(b.dataset.k); }); // meio segundo: quem estava tocando na tela não escolhe sem querer
+function desenhaPoderes() {
+  const r = rl(), tem = Object.keys(PODERES).filter(poder), linha = k => `<div class="pd">${icone(k)}<span><em>${poder(k)}/${teto(k)}</em>${PODERES[k].t}<small>${PODERES[k].d}: ${PODERES[k].f(poder(k))}</small></span></div>`;
+  const parte = (t, ks) => ks.length ? `<h3>${t}</h3>` + ks.map(linha).join('') : '';
+  $('pN').textContent = 'Nível ' + r.n; $('pS').textContent = `${Math.floor(r.a)} de ${abatesPara(r.n + 1)} abates para o próximo. Zera no fim da temporada.`;
+  $('pLista').innerHTML = parte('Especiais', tem.filter(k => PODERES[k].g === 'especial')) + parte('Comuns', tem.filter(k => PODERES[k].g !== 'especial')) || '<p>Mate monstros para subir de nível e escolher seu primeiro poder.</p>';
+}
+$('abreP').addEventListener('click', () => { viraTemp(); desenhaPoderes(); $('poderes').hidden = false; $('pLista').scrollTop = 0; });
+$('fechaP').addEventListener('click', () => { $('poderes').hidden = true; });
+$('poderes').addEventListener('click', e => { if (e.target === $('poderes')) $('poderes').hidden = true; });
+
+// ---- efeitos na partida
+const alvos = () => { const L = enemies.filter(e => e.hp > 0 && !e.past); if (boss && boss.hp > 0) L.push(boss); return L; };
+function atira(x, z, vx = 0) { if (shots.length < MAXTIROS) shots.push({ x, z, vx, vz: -38, life: 1.15 * (1 + 0.03 * poder('longo')), antes: [], pulou: false }); }
+// uma flecha acertou: soma os bônus de dano e aplica gelo e fogo
+function acerta(e, playing, tipo) {
+  let q = 1 + 0.03 * poder('pontas');
+  if (tipo === 'elite') q *= 1 + 0.05 * poder('elites'); else if (tipo === 'chefe') q *= 1 + 0.04 * poder('chefes');
+  if (e.hp >= e.max) q *= 1 + 0.05 * poder('emboscada'); else if (e.hp < e.max / 2) q *= 1 + 0.04 * poder('golpe');
+  if (Math.random() < 0.02 * poder('olho')) q *= 2 * (1 + 0.1 * poder('certeiro'));
+  if (poder('fogo')) e.fogo = 3;
+  if (!(e.descongela > 0) && Math.random() < 0.06 * poder('gelo')) { e.frio = 1.5; e.descongela = tipo ? 7.5 : 4; } // depois de congelar, fica um tempo sem congelar de novo: a chuva de flechas prenderia elites e chefes para sempre
+  fere(e, q, playing);
+}
+// a flecha segue viagem? perfurante continua reto; ricochete vira para outro monstro perto (uma vez por flecha)
+function passa(b, e) {
+  if (Math.random() < 0.02 * poder('perfura')) { b.antes.push(e); return true; }
+  if (b.pulou || Math.random() >= 0.12 * poder('ricochete')) return false;
+  let v = null, m = 64; for (const o of enemies) { const d = (o.x - e.x) ** 2 + (o.z - e.z) ** 2; if (o !== e && o.hp > 0 && d < m) { m = d; v = o; } }
+  if (!v) return false;
+  const d = Math.sqrt(m) || 1; b.antes.push(e); b.pulou = true; b.vx = (v.x - e.x) / d * 38; b.vz = (v.z - e.z) / d * 38; b.life = d / 38 + 0.1; return true;
+}
+// passa o tempo do gelo e do fogo; devolve true se o monstro morreu queimado
+function sofre(e, dt, playing) {
+  if (e.frio > 0) e.frio -= dt; if (e.descongela > 0) e.descongela -= dt;
+  if (e.fogo > 0) { e.fogo -= dt; const f = e.flash; fere(e, 2 * poder('fogo') * dt, playing); if (e.hp > 0) e.flash = f; }
+  return e.hp <= 0;
+}
+const raioM = (() => { // raio da Tempestade
+  const s = new THREE.Shape(); [[-0.3, 0], [0.5, 3.4], [-0.1, 3.4], [0.7, 7], [-0.5, 7], [-1, 2.700], [-0.35, 2.700]].forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y));
+  const m = new THREE.Mesh(new THREE.ShapeGeometry(s), new THREE.MeshBasicMaterial({ color: '#fff27a', transparent: true, side: THREE.DoubleSide, fog: false, depthWrite: false })); m.visible = false; m.renderOrder = 6; scene.add(m); return m;
+})();
+function poderesNoTempo(dt) {
+  furiaT -= dt; if (raioM.visible && (raioM.material.opacity -= dt * 4) <= 0) raioM.visible = false;
+  if (poder('tempestade') && (raioT -= dt) <= 0) {
+    let v = null; for (const e of alvos()) if (e.z > -45 && (!v || e.z > v.z)) v = e;
+    if (v) { raioT = 4 - poder('tempestade'); raioM.position.set(v.x, 0, v.z); raioM.material.opacity = 1; raioM.visible = true; burst(v.x, 0.8, v.z, colYel, 12); fere(v, 15, true); }
+  }
+  if (poder('chuva') && (chuvaT -= dt) <= 0) {
+    const L = alvos().filter(e => e.z > -60);
+    if (L.length) { chuvaT = 8; for (let i = 0; i < 12 * poder('chuva') && shots.length < MAXTIROS; i++) { const a = L[i % L.length]; shots.push({ x: a.x, z: a.z, y: 9 + i * 0.35, alvo: a }); } }
+  }
+}
+// quantas tropas caem neste golpe, já com Armadura (só no contato) e Escudo Sagrado
+function perdeTropas(q, x, chefe) {
+  let k = sorteia(q); if (!chefe) for (let i = k; i > 0; i--) if (Math.random() < 0.02 * poder('armadura')) k--;
+  return k && bloqueia(x) ? 0 : k;
+}
+function bloqueia(x) { if (sagrado <= 0) return false; sagrado--; floatText('Bloqueou', x, 1.6, SZ + 1, '#ffe08a'); burst(x, 0.8, SZ, colYel, 10); return true; }
+function seguraPassagem(x) { if (Math.random() < 0.02 * poder('vigia')) { floatText('Vigia!', x, 1.6, SZ + 1, '#bfe0ff'); return true; } return bloqueia(x); }
+// valor final do portão, já com os poderes: é o que aparece escrito nele
+function opFinal(o) {
+  if ((o.op === '−' || o.op === '÷') && Math.random() < 0.1 * poder('dourado')) o = randOp(true);
+  if (o.op === '+') o.v = sorteia(o.v * (1 + 0.03 * poder('portao'))); else if (o.op === '−') o.v = sorteia(o.v * (1 - 0.04 * poder('negocio')));
+  return o;
 }
 
 const R = () => squadR;
@@ -681,17 +820,17 @@ const R = () => squadR;
 function startLevel(e) {
   etapa = e; level = dificuldade(e); dano = false; tBoss = 0; pausado = false; metas = objetivos(e);
   goldFase = 0; mostraGold();
-  n = 5; squadX = targetX = 0; dist = 0; fireT = 0; endT = 0;
+  n = 5 + poder('recrutas'); squadX = targetX = 0; dist = 0; fireT = 0; endT = 0;
   levelLen = 240 + 40 * Math.min(10, level); nextGate = 22; nextWave = 10;
   enemyHp = 1 + Math.floor((level - 1) / 2); waveSize = Math.round(5 + level * 3);
   for (let i = 0; i < MAXU; i++) { ux[i] = 0; uz[i] = SZ; }
-  zeraMel();
+  iniciaPoderes();
   makeUnits(); // a formação já precisa existir no primeiro tiro
-  filas = []; zonasAntes = []; rodada = 0; enemies = []; corpses = []; shots = []; lives = MAXLIVES; $('livesN').textContent = lives;
+  filas = []; zonasAntes = []; rodada = 0; enemies = []; corpses = []; shots = []; lives = MAXLIVES + poder('muralha'); $('livesN').textContent = lives;
   for (const g of gates) scene.remove(g.grp);
   gates = []; boss = null; boss3d.visible = false;
   $('boss').style.display = 'none'; $('bossN').textContent = ehChefe(e) ? 'CHEFÃO' : 'CHEFE'; boss3d.scale.setScalar(ehChefe(e) ? 3.4 : 2.4);
-  viraTemp(); valendo = temp.vidas > 0 ? temp.id : 0;
+  viraTemp(); valendo = temp.vidas > 0 ? temp.id : 0; treino = !valendo; mostraNivel();
   $('lvl').textContent = !valendo ? 'Treino' : ehChefe(e) ? 'Chefão' : 'Fase ' + faseDe(e);
   state = 'play';
 }
@@ -714,7 +853,7 @@ function randOp(good) {
 }
 function spawnGate() {
   const both = Math.random() < 0.35;
-  let a = randOp(true), b = randOp(both);
+  let a = opFinal(randOp(true)), b = opFinal(randOp(both));
   if (Math.random() < 0.5) [a, b] = [b, a];
   const grp = new THREE.Group(), sides = [];
   [a, b].forEach((o, k) => {
@@ -798,13 +937,13 @@ $('fecha').addEventListener('click', () => { $('ficha').hidden = true; });
 $('ficha').addEventListener('click', e => { if (e.target === $('ficha')) $('ficha').hidden = true; });
 $('endB').addEventListener('click', () => { toque(); $('end').hidden = true; if (state === 'won') abreMapa(); else tentaJogar(etapa); });
 $('endM').addEventListener('click', () => { $('end').hidden = true; abreMapa(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play' && !pausado) $('fs').click(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && temp) salvaTemp(); if (document.hidden && state === 'play' && !pausado) $('fs').click(); });
 
 // ---------- temporada ----------
-// Dura 14 dias e vira igual para todo mundo. Perder ou abandonar uma fase custa 1 das 3 vidas.
-// Sem vidas, a pessoa joga em treino: ganha estrelas e abre fases, mas nada conta para a temporada.
+// Dura 30 dias e vira igual para todo mundo. Perder ou abandonar uma fase custa 1 das 3 vidas.
+// Sem vidas, a pessoa joga em treino: não abre fase nova, não ganha abates e nada conta para a temporada. Só melhora estrelas de fases já vencidas.
 // Tudo fica no aparelho (relógio e localStorage podem ser alterados): ranking e prêmios precisam de um servidor que confira.
-const HORA = 36e5, T_DURA = 14 * 24 * HORA, T_INICIO = Date.UTC(2026, 11, 21, 3), VIDAS = 3, ESPERA = 24 * HORA; // começa à meia-noite de Brasília
+const HORA = 36e5, T_DURA = 30 * 24 * HORA, T_INICIO = Date.UTC(2026, 11, 21, 3), VIDAS = 3, ESPERA = 24 * HORA; // começa à meia-noite de Brasília
 // TESTE, remover antes de publicar na loja (buscar por "TESTE", "pulo" e "tReset"): cada toque no botão adianta uma temporada, sem mudar a data de fim
 let pulo = 0; try { pulo = Math.max(0, Math.floor(+localStorage.getItem('hordex-teste-pulo') || 0)); } catch (e) {}
 const tempAgora = () => Math.max(1, Math.floor((Date.now() - T_INICIO) / T_DURA) + 1) + pulo, tempFim = () => T_INICIO + (temp.id - pulo) * T_DURA;
@@ -849,7 +988,7 @@ function desenhaTemp() {
   $('tempB').setAttribute('aria-label', `Temporada ${temp.id}, ${v} de ${VIDAS} vidas`);
   if ($('temp').hidden) return;
   poe('tNome', 'textContent', 'Temporada ' + temp.id); poe('tFim', 'textContent', 'Termina em ' + resta); poe('tVidas', 'innerHTML', coracoes());
-  poe('tMsg', 'textContent', novidade ? 'Temporada nova! O mapa recomeçou da fase 1. Seu gold e seus visuais continuam.' : v ? 'Perder ou abandonar uma fase custa 1 vida.' : 'Suas vidas acabaram. Em treino você joga normalmente, mas não conta para a temporada.');
+  poe('tMsg', 'textContent', novidade ? 'Temporada nova! O mapa recomeçou da fase 1. Seu gold e seus visuais continuam.' : v ? 'Perder ou abandonar uma fase custa 1 vida.' : 'Suas vidas acabaram. Em treino você joga com seus poderes, mas não abre fases nem ganha abates.');
   poe('tMarca', 'innerHTML', `<div><span>Fase mais longe</span><b>${nomeEtapa(m.longe)}</b></div><div><span>Estrelas</span><b>${m.est}</b></div>` + (A ? `<div><span>Temporada ${A.id}</span><b>${nomeEtapa(A.longe)}</b></div>` : ''));
   $('tVida').hidden = v > 0; $('tVida').disabled = falta > 0; $('tVida').className = falta ? 'off' : '';
   poe('tVida', 'textContent', falta ? 'Vida grátis em ' + dura(falta) : 'Pegar 1 vida grátis');
@@ -893,9 +1032,10 @@ function desenhaMapa() {
   }).join('');
   $('mundoN').textContent = mundo; $('mundoT').textContent = nomeMundo(mundo); $('mundoE').textContent = tot + ' de 33 estrelas';
   $('antes').disabled = mundo <= 1; $('depois').disabled = mundo >= max; // nunca mostra mundos à frente
+  $('abreP').lastElementChild.textContent = 'Nível ' + rl().n;
   desenhaTemp();
 }
-function abreMapa(e) { zeraMel(); viraTemp(); if (remapa) { remapa = false; e = 0; $('ficha').hidden = true; $('temp').hidden = true; } salvaLoja(); mostraGold(); noMapa = true; pausado = false; state = 'menu'; mundo = mundoDe(e || liberada()); $('hud').style.visibility = 'hidden'; $('mapa').hidden = false; $('mapa').style.display = ''; desenhaMapa(); if (novidade) abreTemp(); }
+function abreMapa(e) { fechaEscolha(); viraTemp(); if (remapa) { remapa = false; e = 0; $('ficha').hidden = true; $('temp').hidden = true; } salvaLoja(); mostraGold(); noMapa = true; pausado = false; state = 'menu'; mundo = mundoDe(e || liberada()); $('hud').style.visibility = 'hidden'; $('mapa').hidden = false; $('mapa').style.display = ''; desenhaMapa(); if (novidade) abreTemp(); else ofereceNivel(); }
 function joga(e) {
   noMapa = false; $('mapa').style.display = 'none'; $('hud').style.visibility = ''; startLevel(e);
   $('hint').style.opacity = e === 1 && !feito[1] ? 1 : 0; setTimeout(() => $('hint').style.opacity = 0, 4500);
@@ -928,14 +1068,15 @@ function loseLife(x, q = 1) {
 function finish(won, noLives) {
   state = won ? 'won' : 'dead';
   const antes = feito[etapa] || 0; let agora = 0;
-  if (won) { metas.forEach((o, i) => { if (o.ok()) agora |= 1 << i; }); feito[etapa] = antes | agora; salva(); }
+  if (won) { metas.forEach((o, i) => { if (o.ok()) agora |= 1 << i; }); if (valendo || antes) feito[etapa] = antes | agora; salva(); } // treino não abre fase nova: senão a pessoa chega longe sem os poderes para aguentar
   const contou = valendo; fimTemp(won, agora);
   $('endT').textContent = won ? (ehChefe(etapa) ? 'Chefão derrotado!' : 'Fase concluída!') : (noLives ? 'Os monstros passaram!' : 'Seu exército caiu!');
-  $('endP').textContent = won ? 'Terminou com ' + n + ' tropas.' + (ehChefe(etapa) && !antes ? ' O mundo ' + (mundoDe(etapa) + 1) + ' foi aberto!' : '') : contou ? 'Você perdeu 1 vida. ' + (temp.vidas ? `Resta${temp.vidas > 1 ? 'm' : ''} ${temp.vidas}.` : 'Era a última da temporada.') : 'Era treino: nenhuma vida perdida.';
+  $('endP').textContent = won ? 'Terminou com ' + n + ' tropas.' + (!feito[etapa] ? ' Era treino: vença com vida para abrir a próxima.' : ehChefe(etapa) && !antes ? ' O mundo ' + (mundoDe(etapa) + 1) + ' foi aberto!' : '') : contou ? 'Você perdeu 1 vida. ' + (temp.vidas ? `Resta${temp.vidas > 1 ? 'm' : ''} ${temp.vidas}.` : 'Era a última da temporada.') : 'Era treino: nenhuma vida perdida.';
   $('endO').innerHTML = listaObj(etapa, (o, i) => agora >> i & 1);
+  mostraAbates(contou);
   $('endG').innerHTML = comGold(goldFase) + ' de gold nesta fase'; salvaLoja();
   $('endB').textContent = won ? 'Continuar' : 'Tentar de novo'; $('endM').hidden = won;
-  const e = etapa; setTimeout(() => { if (!noMapa && etapa === e && state !== 'play') $('end').hidden = false; }, 700);
+  const e = etapa; setTimeout(() => { if (!noMapa && etapa === e && state !== 'play') ofereceNivel(() => { mostraAbates(contou); $('end').hidden = false; }); }, 700);
 }
 
 // ---------- laço ----------
@@ -947,17 +1088,19 @@ function resize() {
 }
 addEventListener('resize', resize); resize();
 
-// tira vida de um monstro; se ele morre, solta os efeitos, o gold e, com a melhoria, a explosão (que não puxa outra)
-function fere(e, q, playing, puxa) {
-  e.hp -= q; if (e.hp > 0) { e.flash = 0.07; return; }
+// Toda morte causada pelo exército passa por aqui: conta 1 abate, dá o gold e solta os efeitos uma vez só. Vale para o chefe também.
+function fere(e, q, playing) {
+  if (e.hp <= 0) return;
+  e.hp -= q * (e.frio > 0 ? 1.5 : 1); e.flash = e === boss ? 0.08 : 0.07; if (e.hp > 0) return;
+  if (playing) contaAbate(e);
+  if (e === boss) { burst(boss.x, 2, boss.z, colRed, 90, 2); burst(boss.x, 2, boss.z, colYel, 50, 2); shake = 1; bossBoom(boss.x, boss.z); bossA && bossA.toca('die'); $('boss').style.display = 'none'; ganhaGold(ehChefe(etapa) ? GOLD.chefao : GOLD.chefe); finish(true); return; }
   corpses.push({ x: e.x, z: e.z, t: 0, mode: 'die', k: e.k, elite: e.elite, giro: rnd(-0.5, 0.5) }); burst(e.x, 0.9, e.z, colWhite, 4, 0.6);
   if (e.elite) { burst(e.x, 1.4, e.z, colElite, 26, 1.4); sfx('exG', e.x, 1.3, e.z, 2.6, 0.5); shake = Math.max(shake, 0.4); for (let q = 0; q < 5; q++) sfx(q % 2 ? 'moeda' : 'gema', e.x + rnd(-0.8, 0.8), rnd(1, 2), e.z, 0.7, rnd(0.6, 1), rnd(3, 6), 0, rnd(-2, 2)); }
-  const caiu = Math.random() < 0.12; if (caiu) sfx('moeda', e.x, 0.9, e.z, 0.55, 0.6, 3.5, 0);
+  const caiu = Math.random() < 0.12 * (1 + 0.05 * poder('bolso')); if (caiu) sfx('moeda', e.x, 0.9, e.z, 0.55, 0.6, 3.5, 0);
   if (playing) { const q = (caiu ? GOLD.moeda : 0) + (e.elite ? GOLD.elite : 0); if (q) ganhaGold(q); }
-  if (puxa && nivel('explode')) {
+  if (Math.random() < 0.12 * poder('explode')) {
     sfx('exM', e.x, 0.8, e.z, 1.8, 0.3, 0, 0.8);
-    const forca = nivel('explode') * 0.5 * (ETYPES[e.k].hp + enemyHp - 1);
-    for (const v of enemies) if (v.hp > 0 && (v.x - e.x) ** 2 + (v.z - e.z) ** 2 < 9) fere(v, forca, playing, false);
+    for (const v of alvos()) if ((v.x - e.x) ** 2 + (v.z - e.z) ** 2 < 9) fere(v, 3, playing);
   }
 }
 
@@ -990,7 +1133,7 @@ function frame(now) {
     }
     if (!boss && dist >= levelLen + 40) {
       boss = { x: 0, z: -70, hp: 0, max: vidaChefe(etapa), atk: 0, flash: 0 };
-      boss.hp = boss.max; boss.g = 0; boss3d.visible = true; bossA && bossA.toca('run'); $('boss').style.display = 'block';
+      boss.max *= 1 - 0.08 * poder('destino'); boss.hp = boss.max; boss.g = 0; boss3d.visible = true; bossA && bossA.toca('run'); $('boss').style.display = 'block';
     }
 
     if (boss) tBoss += dt;
@@ -999,27 +1142,35 @@ function frame(now) {
     // tiros
     fireT -= dt;
     while (fireT < 0 && n > 0) {
-      fireT += 0.09 / (1 + 0.4 * nivel('duplo'));
+      fireT += 0.09 / ((1 + 0.03 * poder('maos')) * (furiaT > 0 ? 1 + 0.25 * poder('furia') : 1));
       const k = Math.min(n, 22);
-      for (let j = 0; j < k && shots.length < MAXTIROS; j++) { const i = Math.floor(Math.random() * units.length); shots.push({ x: ux[i] + rnd(-1, 1) * TIERS[units[i]].h * 0.15, z: uz[i] - 0.3, life: 1.15, fura: nivel('fura'), antes: [] }); }
+      for (let j = 0; j < k; j++) { const i = Math.floor(Math.random() * units.length), m = Math.random() < 0.02 * poder('dupla') ? 2 : 1; for (let q = 0; q < m; q++) atira(ux[i] + rnd(-1, 1) * TIERS[units[i]].h * 0.15, uz[i] - 0.3); }
+      for (let q = 1; q <= poder('leque'); q++) for (const s of [-1, 1]) atira(squadX, SZ - 0.3, s * 6 * q);
     }
   }
 
+  if (playing) poderesNoTempo(dt);
+
   // balas e acertos
+  const largura = 1 + 0.03 * poder('larga');
   for (let s = shots.length - 1; s >= 0; s--) {
-    const b = shots[s]; b.z -= 38 * dt; b.life -= dt;
+    const b = shots[s];
+    if (b.alvo) { // chuva de flechas: cai em cima do alvo
+      b.y -= 26 * dt; b.x = b.alvo.x; b.z = b.alvo.z;
+      if (b.y < 0.6) { fere(b.alvo, 4, playing); shots.splice(s, 1); }
+      continue;
+    }
+    b.x += b.vx * dt; b.z += b.vz * dt; b.life -= dt;
     let hit = b.life <= 0;
     if (!hit) for (const e of enemies) {
-      if (e.hp > 0 && (e.x - b.x) ** 2 + (e.z - b.z) ** 2 < 0.3 * altura(e) / 1.4 && !b.antes.includes(e)) {
-        if (b.fura > 0) { b.fura--; b.antes.push(e); } else hit = true;
-        if (nivel('gelo')) e.gelo = 1.2;
-        fere(e, danoEm(e.elite), playing, true);
+      if (e.hp > 0 && (e.x - b.x) ** 2 + (e.z - b.z) ** 2 < 0.3 * largura * altura(e) / 1.4 && !b.antes.includes(e)) {
+        hit = !passa(b, e); acerta(e, playing, e.elite ? 'elite' : '');
         if (e.hp > 0 && e.elite && Math.random() < 0.15) burst(b.x, 1.4, e.z + 0.4, colElite, 1, 0.5);
         break; }
     }
-    if (!hit && boss && boss.hp > 0 && Math.abs(b.x - boss.x) < (ehChefe(etapa) ? 1.5 : 1.1) && Math.abs(b.z - boss.z) < 1) {
-      boss.hp -= danoEm(true); boss.flash = 0.08; hit = true; if (Math.random() < 0.3) burst(b.x, 1.5, boss.z + 0.8, colYel, 1, 0.5); if (Math.random() < 0.06) sfx('exP', b.x + rnd(-0.8, 0.8), rnd(1, 3), boss.z + 0.8, 0.9, 0.25);
-      if (boss.hp <= 0) { burst(boss.x, 2, boss.z, colRed, 90, 2); burst(boss.x, 2, boss.z, colYel, 50, 2); shake = 1; bossBoom(boss.x, boss.z); bossA && bossA.toca('die'); $('boss').style.display = 'none'; ganhaGold(ehChefe(etapa) ? GOLD.chefao : GOLD.chefe); finish(true); }
+    if (!hit && boss && boss.hp > 0 && Math.abs(b.x - boss.x) < (ehChefe(etapa) ? 1.5 : 1.1) * Math.sqrt(largura) && Math.abs(b.z - boss.z) < 1) {
+      hit = true; if (Math.random() < 0.3) burst(b.x, 1.5, boss.z + 0.8, colYel, 1, 0.5); if (Math.random() < 0.06) sfx('exP', b.x + rnd(-0.8, 0.8), rnd(1, 3), boss.z + 0.8, 0.9, 0.25);
+      acerta(boss, playing, 'chefe');
     }
     if (hit) shots.splice(s, 1);
   }
@@ -1028,14 +1179,14 @@ function frame(now) {
   // inimigos andando
   const r = R();
   for (const e of enemies) {
-    e.gelo = Math.max(0, (e.gelo || 0) - dt);
-    e.z += (playing ? ENV * (e.gelo ? 0.7 ** nivel('gelo') : 1) : 1) * dt; // correm rua abaixo, sem mudar de faixa
+    if (sofre(e, dt, playing)) continue;
+    e.z += (playing ? ENV * (1 - 0.01 * poder('lama')) * (e.frio > 0 ? 0.4 : 1) : 1) * dt; // correm rua abaixo, sem mudar de faixa
     if (playing && n > 0 && e.z > SZ - r - 0.2 && e.z < SZ + r && Math.abs(e.x - squadX) < r + 0.2) {
-      const k = escudou(e.x) ? 0 : e.elite ? Math.min(n, 4 + Math.round(level)) : 1; e.hp = 0; n -= k; if (k) dano = true; // a elite leva vários de uma vez
+      const k = perdeTropas(e.elite ? Math.min(n, 4 + Math.round(level)) * (1 - 0.04 * poder('pesado')) : 1, e.x); e.hp = 0; n -= k; if (k) dano = true; // a elite leva vários de uma vez
       corpses.push({ x: e.x, z: e.z, t: 0.35, mode: 'smash', k: e.k, elite: e.elite, giro: 0 }); // golpe final, depois some
       if (e.elite && k) { floatText('-' + k, squadX, 2.2, SZ, '#e3b0ff'); burst(squadX, 0.6, SZ - r, colBlue, 12); }
     }
-    if (playing && !e.past && e.z > SZ + r + 0.6) { e.past = true; if (!escudou(e.x)) loseLife(e.x, e.elite ? CUSTO_ELITE : 1); }
+    if (playing && !e.past && e.z > SZ + r + 0.6) { e.past = true; if (!seguraPassagem(e.x)) loseLife(e.x, e.elite ? CUSTO_ELITE : 1); }
     if (e.z > 10) e.hp = 0;
   }
   enemies = enemies.filter(e => e.hp > 0);
@@ -1052,15 +1203,16 @@ function frame(now) {
   }
 
   // chefão
+  if (boss && boss.hp > 0) sofre(boss, dt, playing);
   if (boss && boss.hp > 0) {
-    if (playing) {
+    if (playing && !(boss.frio > 0)) {
       const stopZ = SZ - r - 1.3;
       if (boss.z < stopZ) boss.z = Math.min(stopZ, boss.z + 4.5 * dt);
-      else { bossA && bossA.toca('attack'); boss.atk -= dt; if (boss.atk <= 0) { boss.atk = 0.45; const k = Math.min(n, ehChefe(etapa) ? 2 + Math.round(level) : 1 + Math.round(level / 2)); n -= k; dano = true; burst(squadX, 0.6, SZ - r, colBlue, 10); sfx('exM', squadX + rnd(-r, r), 0.8, SZ - r * 0.5, 1.4, 0.35); shake = 0.6; } }
+      else { bossA && bossA.toca('attack'); boss.atk -= dt; if (boss.atk <= 0) { boss.atk = 0.45; const k = Math.min(n, perdeTropas((ehChefe(etapa) ? 2 + Math.round(level) : 1 + Math.round(level / 2)) * (1 - 0.04 * poder('pes')), squadX, true)); n -= k; if (k) dano = true; burst(squadX, 0.6, SZ - r, colBlue, 10); sfx('exM', squadX + rnd(-r, r), 0.8, SZ - r * 0.5, 1.4, 0.35); shake = 0.6; } }
       boss.x += (squadX - boss.x) * Math.min(1, dt * 1.2);
     }
     boss.flash -= dt;
-    if (bossA) for (const m of bossA.mats) m.emissive.setRGB(boss.flash > 0 ? 0.14 : 0, 0, 0);
+    if (bossA) for (const m of bossA.mats) m.emissive.setRGB(boss.flash > 0 ? 0.14 : boss.fogo > 0 ? 0.1 : 0, boss.frio > 0 ? 0.12 : 0, boss.frio > 0 ? 0.35 : 0);
     boss3d.position.set(boss.x, 0, boss.z);
     $('boss').querySelector('i').style.width = (boss.hp / boss.max * 100) + '%';
   }
@@ -1090,6 +1242,7 @@ function frame(now) {
     }
   }
 
+  if (playing && n <= 0 && fenix) { fenix = false; n = 10 * poder('fenix'); floatText('Fênix!', squadX, 2.4, SZ, '#ffd23f'); burst(squadX, 0.8, SZ, colYel, 40, 1.5); sfx('exG', squadX, 1, SZ, 3, 0.6); }
   if (playing && n <= 0) { n = 0; burst(squadX, 0.5, SZ, colBlue, 30, 1.5); sfx('exG', squadX, 1, SZ, 2.6, 0.6); finish(false); }
 
   // desenhar exército
@@ -1104,7 +1257,7 @@ function frame(now) {
   enemies.forEach((e, i) => {
     e.flash = (e.flash || 0) - dt; const s = e.elite ? ELITE_S : 1, f = e.flash > 0 ? (e.elite ? 0.16 : 0.5) : 0; if (e.elite) elites.push(e);
     const a = playing && n > 0 && Math.abs(e.x - squadX) < r + 0.8 ? Math.max(0, Math.min(1, (e.z - atkZ) / 2.6)) * 0.35 : 0;
-    HORDA.add(e.k, e.x, 0, e.z, s, a > 0.03 ? 'attack' : 'run', a > 0.03 ? a : t * (e.elite ? 1.1 : 1.5) + e.ph, 0, f + (e.elite ? 0.13 : 0), f + (e.gelo ? 0.15 : 0), f + (e.gelo ? 0.45 : e.elite ? 0.3 : 0));
+    HORDA.add(e.k, e.x, 0, e.z, s, a > 0.03 ? 'attack' : 'run', a > 0.03 ? a : t * (e.elite ? 1.1 : 1.5) + e.ph, 0, f + (e.fogo > 0 ? 0.3 : e.elite ? 0.13 : 0), f + (e.frio > 0 ? 0.2 : e.fogo > 0 ? 0.08 : 0), f + (e.frio > 0 ? 0.55 : e.elite ? 0.3 : 0));
     sombra(i, e.x, e.z, s);
   });
   corpses.forEach((c, i) => {
@@ -1115,7 +1268,7 @@ function frame(now) {
   HORDA.end(); ELITES.draw(elites);
   enShadows.count = Math.min(300, enemies.length + corpses.length); enShadows.instanceMatrix.needsUpdate = true;
 
-  shots.forEach((b, i) => { dummy.position.set(b.x, 0.55, b.z); dummy.scale.set(1, 1, 1); dummy.rotation.set(0, 0, 0); dummy.updateMatrix(); bullets.setMatrixAt(i, dummy.matrix); });
+  shots.forEach((b, i) => { dummy.position.set(b.x, b.alvo ? b.y : 0.55, b.z); dummy.scale.set(1, 1, 1); dummy.rotation.set(b.alvo ? -1.2 : 0, b.vx ? Math.atan2(-b.vx, -b.vz) : 0, 0); dummy.updateMatrix(); bullets.setMatrixAt(i, dummy.matrix); });
   bullets.count = shots.length; bullets.instanceMatrix.needsUpdate = true;
 
   for (let i = ps.length - 1; i >= 0; i--) {
@@ -1146,7 +1299,8 @@ function frame(now) {
     if (f.life <= 0) { f.d.remove(); floats.splice(i, 1); }
   }
 
-  if (state === 'play' && escolhas < MARCOS.length && dist >= levelLen * MARCOS[escolhas]) ofereceMel();
+  if (nivelSujo) mostraNivel();
+  if (state === 'play') ofereceNivel();
   requestAnimationFrame(frame);
 }
 
