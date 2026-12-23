@@ -12,7 +12,7 @@ const SOM = (() => {
   const sobe = (L, passo, vol, forma) => L.forEach((f, i) => nota(f, f, passo * 1.8, vol, forma, i * passo));
   // [intervalo mínimo em ms, som]
   const S = {
-    tiro: [95, () => ruido(3200, 0.04, 0.05, 0, 'highpass')], abate: [55, () => nota(rnd(260, 420), 90, 0.07, 0.07, 'triangle')], elite: [80, () => { nota(220, 50, 0.3, 0.3, 'sawtooth'); ruido(900, 0.25, 0.3); }],
+    tiro_besteiro: [95, () => ruido(3200, 0.04, 0.05, 0, 'highpass')], tiro_maga: [110, () => nota(rnd(620, 760), 1150, 0.09, 0.035, 'sine')], tiro_cavaleiro: [110, () => ruido(1500, 0.08, 0.07, 0, 'bandpass')], tiro_barbaro: [110, () => ruido(850, 0.1, 0.09, 0, 'bandpass')], abate: [55, () => nota(rnd(260, 420), 90, 0.07, 0.07, 'triangle')], elite: [80, () => { nota(220, 50, 0.3, 0.3, 'sawtooth'); ruido(900, 0.25, 0.3); }],
     portao: [60, () => sobe([660, 990], 0.05, 0.14, 'triangle')], ruim: [100, () => nota(240, 90, 0.35, 0.25, 'sawtooth')], ai: [120, () => nota(180, 70, 0.14, 0.2, 'square')], quebra: [80, () => { ruido(700, 0.4, 0.6); nota(120, 40, 0.3, 0.4, 'triangle'); }],
     explode: [90, () => { ruido(420, 0.35, 0.45); nota(95, 32, 0.3, 0.4, 'sine'); }], raio: [100, () => ruido(5000, 0.18, 0.25, 0, 'bandpass')], magia: [100, () => nota(420, 1100, 0.2, 0.12, 'sine')], premio: [100, () => sobe([523, 659, 784, 1047], 0.07, 0.18, 'triangle')], poder: [100, () => sobe([440, 659, 880], 0.06, 0.16, 'triangle')],
     nivel: [300, () => sobe([392, 523, 659], 0.07, 0.15, 'square')], combo: [300, () => sobe([523, 784, 1047, 1568], 0.08, 0.2, 'triangle')], onda: [300, () => sobe([330, 440, 554], 0.09, 0.14, 'triangle')], alerta: [200, () => { nota(880, 880, 0.12, 0.2); nota(880, 880, 0.12, 0.2, 'square', 0.2); }],
