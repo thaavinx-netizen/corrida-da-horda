@@ -3,3 +3,10 @@
 - `site/` – o jogo (publicado no GitHub Pages). Mudou aqui, o APK mostra a versão nova sozinho.
 - `app/` – casca Android (WebView) que abre o site. Só precisa ser reinstalada se esta pasta mudar.
 - APK mais recente: https://github.com/thaavinx-netizen/corrida-da-horda/releases/latest/download/hordex.apk
+
+# Play Hordex
+
+Jogo separado, com app próprio. Não usa nenhum arquivo do Hordex.
+
+- `site/play/` – o jogo (mesmo GitHub Pages, em `/play/`). `jogo.js` tem as regras e o equilíbrio; `modelos.js` e `imagens.js` são só dados.
+- `play-app/` – casca Android própria (`com.thaavinx.playhordex`), gerada por `.github/workflows/play-apk.yml` na release `play-apk`.

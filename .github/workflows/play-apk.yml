@@ -1,0 +1,46 @@
+name: Gerar APK do Play Hordex
+on:
+  push:
+    branches: [main]
+    paths: ['play-app/**', '.github/workflows/play-apk.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.14.3' }
+      - name: Chave de assinatura
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_PASSWORD" ]; then
+            printf '%s' "$KEYSTORE_PASSWORD" > "$RUNNER_TEMP/pw"
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in app/horda.jks.enc \
+              -out "$RUNNER_TEMP/horda.jks" -pass file:"$RUNNER_TEMP/pw"
+            rm "$RUNNER_TEMP/pw"
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/horda.jks" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Sem o segredo KEYSTORE_PASSWORD: APK assinado com chave de teste."
+          fi
+      - name: Compilar
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        working-directory: play-app
+        run: gradle :app:assembleRelease --no-daemon
+      - name: Publicar APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp play-app/app/build/outputs/apk/release/app-release.apk play-hordex.apk
+          gh release delete play-apk --yes --cleanup-tag || true
+          # --latest=false: o link "latest" continua sendo o do Hordex
+          gh release create play-apk play-hordex.apk --title "Play Hordex (APK)" \
+            --notes "Instale uma vez. O jogo se atualiza sozinho pelo site; só baixe de novo se eu avisar." --latest=false
+      - uses: actions/upload-artifact@v4
+        with: { name: play-hordex-apk, path: play-hordex.apk }
