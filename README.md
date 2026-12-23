@@ -14,3 +14,4 @@ Jogo separado, com app próprio. Não usa nenhum arquivo do Hordex.
   - `modelos.js`, `herois.js` e `imagens.js` são só dados.
 - `play-app/` – casca Android própria (`com.thaavinx.playhordex`), gerada por `.github/workflows/play-apk.yml` na release `play-apk`.
 - `play-ranking/` – como ligar o ranking entre jogadores (Supabase). Enquanto `site/play/ranking.js` estiver vazio, ele fica desligado.
+- Sem internet: `site/play/sw.js` guarda o jogo no aparelho. **Depois de mudar qualquer coisa em `site/play`, rode `python3 ferramentas/versao.py`**, senão os celulares não recebem a versão nova. O workflow "Conferir a versão" falha se faltar.

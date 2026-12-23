@@ -1,7 +1,6 @@
-name: Teste offline no Android (temporário)
+name: Teste offline do Play Hordex no Android
 on:
-  push:
-    branches: [claude/project-thread-c1wwth]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

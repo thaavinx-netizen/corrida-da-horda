@@ -1,0 +1,12 @@
+name: Conferir a versão do Play Hordex
+on:
+  push:
+    paths: ['site/play/**', 'ferramentas/versao.py']
+permissions:
+  contents: read
+jobs:
+  versao:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 ferramentas/versao.py --confere
