@@ -19,8 +19,8 @@ const RAMPA = [0, 0.3, 0.5, 0.65, 0.8, 0.9, 1, 1], pesa = (v, o) => 1 + (v - 1) 
 const PATENTES = [[0, 'Recruta'], [20000, 'Bronze'], [70000, 'Prata'], [120000, 'Ouro'], [180000, 'Platina'], [260000, 'Diamante'], [360000, 'Lenda']];
 // cada herói muda o começo e tem uma habilidade própria, carregada por abates
 const HEROIS = {
-  besteiro: { nome: 'Besteiro', d: 'Tiro 15% mais rápido', hab: 'Chuva de flechas', ic: 'chuva' },
-  maga: { nome: 'Maga', d: 'Começa com um mago aliado', hab: 'Meteoro', ic: 'fogo' },
+  besteiro: { nome: 'Besteiro', d: 'Ataque 15% mais rápido', hab: 'Chuva de flechas', ic: 'chuva' },
+  maga: { nome: 'Mago', d: 'Começa com outro mago ao lado', hab: 'Meteoro', ic: 'fogo' },
   cavaleiro: { nome: 'Cavaleiro', d: '+5 de defesa e um lanceiro', hab: 'Muro de escudos', ic: 'pesado' },
   barbaro: { nome: 'Bárbaro', d: '+20% de dano, −6 de defesa', hab: 'Grito de fúria', ic: 'furia' },
 };
@@ -111,7 +111,7 @@ function montaPremio(tipo, ali) {
 function poeObst(forma, x, z, hp, pr) { const m = moldes[forma].clone(); m.visible = true; m.position.set(x, 0, z); m.rotation.y = 0; scene.add(m); obst.push({ x, z, hp, max: hp, m, pr, forma, treme: 0, prazo: 0, c: forma === 'rocha' || forma === 'gaiola' ? BRAN : MADE }); if (pr) premio = pr; }
 function recebe(p) {
   if (p.tipo === 'tropas') { ganhaTropas(p.v); texto('+' + p.v, squadX, 2.8, SZ, '#ffe23f', 'g'); } else if (p.tipo === 'escudo') { defesa += p.v; texto('Defesa +' + p.v, squadX, 2.8, SZ, '#8dffb8'); }
-  else if (p.tipo === 'aliado') { if (aliados[p.ali] < 3) { aliados[p.ali]++; texto(ALIADOS[p.ali] + '!', squadX, 2.8, SZ, '#7ff0ff', 'g'); } else ganhaTropas(20); } else rl.f.push(p.tipo === 'bau' ? 'l' : 'p');
+  else if (p.tipo === 'aliado') { if (aliados[p.ali] < 3) { aliados[p.ali]++; texto(ALIADOS[p.ali] + '!', squadX, 2.8, SZ, '#7ff0ff', 'g'); } else { ganhaTropas(20); texto('+20', squadX, 2.8, SZ, '#ffe23f', 'g'); } } else rl.f.push(p.tipo === 'bau' ? 'l' : 'p');
   pontua(100); SOM.toca('premio'); vibra(40); for (let h = 0; h < 5; h++) sfx('brilho', squadX + rnd(-1.4, 1.4), rnd(0.8, 2.2), SZ, rnd(1.2, 2.2), rnd(0.4, 0.8), 2, 0.6); burst(squadX, 1, SZ, AMAR, 30, 1.3);
 }
 function ganhaTropas(q) { n = Math.min(MAXN, n + q); maxTropas = Math.max(maxTropas, n); formacao(); }
@@ -193,7 +193,7 @@ const frente = () => { let v = null; for (const e of hordas) if (e.hp > 0 && !e.
 function choveFlechas(q, v, fonte) { const L = hordas.filter(e => e.hp > 0 && !e.past && e.z > v.z - 9), E = elites.filter(e => e.hp > 0); for (let i = 0; i < q; i++) { const a = E.length && i % 6 === 5 ? E[i % E.length] : chefe && i % 4 === 3 && chefe.hp > 0 ? chefe : L[Math.floor(Math.random() * L.length)]; if (a) tiros.push({ x: a.x, z: a.z, y: 8 + i * 0.3, alvo: a, fonte, c: corFlecha() }); } }
 function poderesNoTempo(dt) {
   furiaT -= dt; habFuria -= dt; if (rl.p.tempestade && (raioT -= dt) <= 0) { const v = frente(); if (v && v.z > -42) { raioT = 4 - pw('tempestade'); raioM.position.set(v.x, 0, v.z); raioM.material.opacity = 1; raioM.visible = !mudo; SOM.toca('raio'); burst(v.x, 0.8, v.z, AMAR, 12); const g = tem('nevasca'); area(v.x, v.z, g ? 2.6 : 1.8, 6 * hpDano, null, 'tempestade', g ? e => congela(e, e.elite) : null); } }
-  if (rl.p.chuva && (chuvaT -= dt) <= 0) { const v = frente(); if (v && v.z > -42) { chuvaT = 8; choveFlechas(pw('chuva') * 2, v, 'chuva'); } }
+  if (rl.p.chuva && (chuvaT -= dt) <= 0) { const v = frente(); if (v && v.z > -42) { chuvaT = 8; choveFlechas(pw('chuva'), v, 'chuva'); } }
   // aliados: atacam sozinhos a frente da horda, em qualquer faixa
   const base = 0.5 * n + 2.5 * hpDano;
   for (const k in aliados) { aliF[k] -= dt; if (!aliados[k] || corre) continue; aliT[k] -= dt * aliados[k]; if (aliT[k] > 0) continue; const v = frente(); if (!v || v.z < -36) { aliT[k] = 0.3; continue; }
@@ -221,7 +221,7 @@ function passo(dt) {
   const ws = corre > 0 ? CORRE : 0; ondaT += dt; if (comboN && !corre && (comboT -= dt) <= 0) comboN = 0;
   // tiros: no máximo 30 flechas por salva; com mais tropas, cada flecha fica mais forte
   if (!corre && n > 0) {
-    const k = Math.min(n, 30), f = n / k; tiroT += k * dt / CADENCIA * (1 + pp('maos')) * (1 + pp('pressa')) * (heroi === 'besteiro' ? 1.15 : 1) * (furiaT > 0 ? 1 + pp('furia') : 1) * (habFuria > 0 ? 2.5 : 1); if (tiroT >= 1) SOM.toca('tiro');
+    const k = Math.min(n, 30), f = n / k; tiroT += k * dt / CADENCIA * (1 + pp('maos')) * (1 + pp('pressa')) * (heroi === 'besteiro' ? 1.15 : 1) * (furiaT > 0 ? 1 + pp('furia') : 1) * (habFuria > 0 ? 2.5 : 1); if (tiroT >= 1) SOM.toca('tiro_' + heroi);
     while (tiroT >= 1) { tiroT--; const i = Math.floor(Math.random() * unid.length); let x = ux[i] + rnd(-0.12, 0.12); x = faixa ? lim(x, faixa * LADO - 1.4, faixa * LADO + 1.4) : lim(x, -MEIO + 0.1, MEIO - 0.1); const z = uz[i] - 0.4; atira(x, z, f); if (sorte(pp('dupla'))) { atira(x + 0.25, z, f); conta('dupla', f); } if (rl.p.leque && Math.random() < (tem('vendaval') ? 0.3 : 0.16)) for (let q = 1; q <= rl.p.leque; q++) for (const s of [-1, 1]) { atira(x, z, f, s * 5 * q); conta('leque', f * 0.6); } }
   }
   poderesNoTempo(dt); fazGrade(); const larg = 1 + pp('larga');

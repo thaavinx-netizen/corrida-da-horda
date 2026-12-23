@@ -2,21 +2,21 @@
 // LISTA é escrita por ferramentas/versao.py: rode sempre que mudar algo em site/play, senão os celulares não recebem a versão nova.
 const LISTA = {
   "cena.js": "8192b0b86482d81c",
-  "desenho.js": "269cde9c96eee23f",
+  "desenho.js": "4dd9dced8b793f11",
   "fundo.webp": "3cb1f77b0a961851",
   "herois.js": "922b154322abc84d",
   "imagens.js": "b270cd914d5d76a4",
-  "index.html": "f58490ffb16f2ee1",
+  "index.html": "741404ded1e63991",
   "lib/GLTFLoader.js": "5c15967ba830918a",
   "lib/fonte/baloo-2-latin-600-normal.woff2": "ffc22b431dcb0137",
   "lib/fonte/baloo-2-latin-800-normal.woff2": "3e36c57e37bda5b5",
   "lib/three.min.js": "9274bbcec8d96168",
   "modelos.js": "536095faf4b45625",
-  "poderes.js": "1640d0e7fa5a2e54",
+  "poderes.js": "2e0f5a0f7514b578",
   "ranking.js": "bec68e9ab199c972",
-  "regras.js": "2890c07a25d78e9b",
-  "som.js": "6de560532087a366",
-  "telas.js": "0bcfc6378be3dce1"
+  "regras.js": "3c555b2806d68069",
+  "som.js": "76cb11218d17c88d",
+  "telas.js": "0fcd48d96d035463"
 };
 const CACHE = 'playhordex-arquivos', chave = f => new URL('_guardado/' + LISTA[f], self.registration.scope).href;
 const sha = async b => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 16);
