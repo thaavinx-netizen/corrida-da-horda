@@ -28,7 +28,7 @@ window.voltaApp = () => { if (!$('tela').hidden) { fechaTela(); return true; } i
 
 // ---------- visuais: cor é [matiz, saturação x, brilho x] ----------
 const VISUAIS = {
-  verde: { tipo: 'cor', t: 'Verde', c: '#3f9c86', cor: null }, azul: { tipo: 'cor', t: 'Azul real', c: '#2f6fe0', cor: [218, 1.5, 1], p: 300 }, vermelho: { tipo: 'cor', t: 'Vermelho', c: '#d7343d', cor: [357, 1.5, 1], p: 300 }, roxo: { tipo: 'cor', t: 'Roxo', c: '#7a3fe0', cor: [265, 1.4, 1], p: 500 }, rosa: { tipo: 'cor', t: 'Rosa', c: '#ee5fa7', cor: [330, 1.6, 1.25], p: 700 }, preto: { tipo: 'cor', t: 'Sombra', c: '#2b2f3f', cor: [230, 0.35, 0.45], p: 1000 }, branco: { tipo: 'cor', t: 'Gelo', c: '#dbeaf5', cor: [205, 0.5, 1.9], p: 1200 },
+  verde: { tipo: 'cor', t: 'Original', c: '#3f9c86', cor: null }, azul: { tipo: 'cor', t: 'Azul real', c: '#2f6fe0', cor: [218, 1.5, 1], p: 300 }, vermelho: { tipo: 'cor', t: 'Vermelho', c: '#d7343d', cor: [357, 1.5, 1], p: 300 }, roxo: { tipo: 'cor', t: 'Roxo', c: '#7a3fe0', cor: [265, 1.4, 1], p: 500 }, rosa: { tipo: 'cor', t: 'Rosa', c: '#ee5fa7', cor: [330, 1.6, 1.25], p: 700 }, preto: { tipo: 'cor', t: 'Sombra', c: '#2b2f3f', cor: [230, 0.35, 0.45], p: 1000 }, branco: { tipo: 'cor', t: 'Gelo', c: '#dbeaf5', cor: [205, 0.5, 1.9], p: 1200 },
   bronze: { tipo: 'cor', t: 'Bronze', c: '#b06a35', cor: [25, 1.3, 0.95], q: 'vencedor' }, dourado: { tipo: 'cor', t: 'Dourado', c: '#f0b41e', cor: [44, 2, 1.25], q: 'pesadelo' }, infernal: { tipo: 'cor', t: 'Infernal', c: '#ff5a1f', cor: [14, 2.2, 1.1], q: 'inferno' }, limao: { tipo: 'cor', t: 'Limão', c: '#a5d92b', cor: [80, 1.8, 1.25], q: 'infinito15' },
   fAzul: { tipo: 'flecha', t: 'Azul', c: '#6fb8ff' }, fVerde: { tipo: 'flecha', t: 'Verde', c: '#66e08a', p: 200 }, fRosa: { tipo: 'flecha', t: 'Rosa', c: '#ff8ad0', p: 200 }, fRoxa: { tipo: 'flecha', t: 'Roxa', c: '#b48aff', p: 350 }, fBranca: { tipo: 'flecha', t: 'Branca', c: '#ffffff', p: 500 },
   fOuro: { tipo: 'flecha', t: 'Ouro', c: '#ffcf33', q: 'combo1000' }, fSangue: { tipo: 'flecha', t: 'Rubi', c: '#ff4d5e', q: 'chefes25' },
@@ -53,7 +53,7 @@ const doDia = () => { const s = semDia(diaDe()), P = sorteiaPartida(s); return {
 const patente = p => PATENTES.filter(x => p >= x[0]).pop()[1], relogio = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'), nomeModo = () => ({ partida: dif.nome, diario: 'Desafio do dia', infinito: 'Infinito ' + dif.nome })[modo];
 const aberta = i => i === 0 || salvo.venceu[i - 1] > 0, moeda = q => `<span class="moeda">${num(q)}</span>`; let fotos = {};
 function inicio() {
-  estado = 'menu'; limpaCena(); for (const id of ['fim', 'pausa', 'escolha']) $(id).hidden = true; $('hud').style.visibility = 'hidden'; $('inicio').hidden = false; SOM.musica(false); if (!aberta(salvo.dif)) salvo.dif = 0;
+  estado = 'menu'; if (trocaVersao()) return; limpaCena(); for (const id of ['fim', 'pausa', 'escolha']) $(id).hidden = true; $('hud').style.visibility = 'hidden'; $('inicio').hidden = false; SOM.musica(false); if (!aberta(salvo.dif)) salvo.dif = 0;
   const m = Math.max(...salvo.rec), prox = PATENTES.find(p => p[0] > m), M = salvo.modo, D = doDia(), feito = salvo.dia && salvo.dia.d === diaDe() ? salvo.dia.p : 0;
   $('patente').innerHTML = `<span>Patente <b>${patente(m)}</b></span><span>${prox ? `faltam ${num(prox[0] - m)} para ${prox[1]}` : 'a mais alta'}</span>`; $('ouro').innerHTML = moeda(salvo.gold);
   for (const b of $('modos').children) b.setAttribute('aria-pressed', b.dataset.m === M);
@@ -66,9 +66,9 @@ function inicio() {
 $('modos').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { salvo.modo = b.dataset.m; salva(); SOM.toca('botao'); inicio(); } });
 $('modoD').addEventListener('click', e => { const b = e.target.closest('#difs button'); if (b && aberta(+b.dataset.i)) { salvo.dif = +b.dataset.i; salva(); SOM.toca('botao'); inicio(); } });
 $('herois').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) { salvo.heroi = b.dataset.h; salva(); SOM.toca('botao'); inicio(); } });
-function veste() { const v = VISUAIS[salvo.usa.cor] || VISUAIS.verde; vesteExercito(v.cor); corBase = (VISUAIS[salvo.usa.flecha] || VISUAIS.fAzul).c; }
+function veste() { const v = VISUAIS[salvo.usa.cor] || VISUAIS.verde; vesteExercito(v.cor, estado === 'menu' ? salvo.heroi : heroi); corBase = (VISUAIS[salvo.usa.flecha] || VISUAIS.fAzul).c; }
 function entra() {
-  $('inicio').hidden = true; $('fim').hidden = true; $('hud').style.visibility = ''; ajustaLeve(); veste(); vesteCenario(plano.cen, plano.mod === 'neblina'); $('forma').classList.toggle('fina', estreita); $('hab').innerHTML = `<span><svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[HEROIS[heroi].ic]}</svg></span>`; $('hab').setAttribute('aria-label', 'Habilidade: ' + HEROIS[heroi].hab); $('hab')._c = -1;
+  $('inicio').hidden = true; $('fim').hidden = true; $('hud').style.visibility = ''; ajustaLeve(); veste(); flechas.material.map = TIROS[heroi] || TEX.flecha; vesteCenario(plano.cen, plano.mod === 'neblina'); $('forma').classList.toggle('fina', estreita); $('hab').innerHTML = `<span><svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[HEROIS[heroi].ic]}</svg></span>`; $('hab').setAttribute('aria-label', 'Habilidade: ' + HEROIS[heroi].hab); $('hab')._c = -1;
   aviso(`${modif.t}`, modif.d.toLowerCase(), 2.4); SOM.musica(true); $('dica').style.opacity = salvo.jogos < 2 ? 1 : 0; setTimeout(() => { $('dica').style.opacity = 0; }, 7000);
 }
 function joga() { const M = salvo.modo, D = M === 'diario' && doDia(); voltas = 0; D ? novaPartida(DIF_DIA, D.s, M, D.heroi) : novaPartida(salvo.dif, undefined, M, salvo.heroi); entra(); }
@@ -140,5 +140,20 @@ $('tC').addEventListener('click', e => {
   if (a) { salvo.aj[a] = !salvo.aj[a]; salva(); if (a === 'leve') ajustaLeve(); if (a === 'vibra') vibra(60); SOM.toca('botao'); abreTela('ajustes'); return; }
   if (v) { const V = VISUAIS[v]; if (!salvo.tem.includes(v)) { if (V.q || salvo.gold < V.p) return; salvo.gold -= V.p; salvo.tem.push(v); SOM.toca('premio'); } else SOM.toca('botao'); salvo.usa[V.tipo] = v; salva(); veste(); abreTela('loja'); }
 });
-aoAbrir = () => { veste(); for (const k in GENTE) fotos[k] = fotoDe(GENTE[k], 'para', -0.35); fotos.besteiro = fotoDe(SOLDADO, 'atira', -0.35); if (estado === 'menu') inicio(); };
+aoAbrir = () => { for (const c in CENARIOS) vesteCenario(c, false); aquece(); vesteCenario('campo', false); for (const k in GENTE) fotos[k] = fotoDe(GENTE[k], 'para', -0.35); fotos.besteiro = fotoDe(SOLDADO, 'atira', -0.35); veste(); console.log('Play Hordex pronto', navigator.onLine ? 'com internet' : 'sem internet', navigator.serviceWorker && navigator.serviceWorker.controller ? 'do aparelho' : 'da rede'); if (estado === 'menu') inicio(); };
+
+// ---------- sem internet: sw.js guarda o jogo no aparelho e baixa versões novas em segundo plano ----------
+let versaoNova = null; // versão já baixada, à espera de a pessoa estar no menu
+function trocaVersao() { if (!versaoNova || estado !== 'menu' || !$('tela').hidden) return false; $('carrega').textContent = 'Atualizando o jogo...'; $('carrega').hidden = false; versaoNova.postMessage('troca'); versaoNova = null; return true; }
+if (navigator.serviceWorker) {
+  const S = navigator.serviceWorker, tinha = !!S.controller; let recarregou = false;
+  S.addEventListener('controllerchange', () => { if (tinha && !recarregou) { recarregou = true; location.reload(); } });
+  S.register('sw.js', { updateViaCache: 'none' }).then(R => {
+    const olha = w => { if (!w) return; const v = () => { if (w.state === 'installed' && S.controller) { versaoNova = w; trocaVersao(); } }; v(); w.addEventListener('statechange', v); };
+    olha(R.waiting); olha(R.installing); R.addEventListener('updatefound', () => olha(R.installing)); document.addEventListener('visibilitychange', () => { if (!document.hidden) R.update().catch(() => {}); });
+    S.ready.then(() => console.log('Play Hordex guardado no aparelho'));
+  }).catch(e => console.log('Play Hordex sem cópia no aparelho', e.message));
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+}
+
 inicio(); requestAnimationFrame(quadro);

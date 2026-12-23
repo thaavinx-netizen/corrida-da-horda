@@ -6,9 +6,9 @@
 <title>Play Hordex</title>
 <meta name="theme-color" content="#123a8c">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
 <style>
+@font-face{font-family:"Baloo 2";font-weight:600;font-display:block;src:url(lib/fonte/baloo-2-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Baloo 2";font-weight:800;font-display:block;src:url(lib/fonte/baloo-2-latin-800-normal.woff2) format("woff2")}
 :root{color-scheme:light;--ink:#1d2440;--azul:#2f7bff;--roxo:#7a2ff0;--laranja:#ff9f1c}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -31,7 +31,7 @@ button.sec{background:#e3e7f3;color:var(--ink);box-shadow:0 6px 0 #b4bbd0}
 #aviso small{display:block;font-size:21px;color:#ffe08a;margin-top:4px}#aviso em{display:block;font-style:normal;font-size:24px;color:#8dffb8}
 #combo{position:absolute;top:104px;left:12px;color:#ffd23f;font-weight:800;font-size:20px;line-height:1;white-space:pre-line;-webkit-text-stroke:4px var(--ink);paint-order:stroke;opacity:0;transition:opacity .2s}
 #tropas{position:absolute;transform:translate(-50%,-100%);background:var(--azul);color:#fff;font-weight:800;font-size:22px;padding:0 12px;border-radius:12px;border:3px solid #fff;box-shadow:0 4px 0 #0003;white-space:nowrap}
-.fx{position:absolute;left:0;top:0;font-weight:800;font-size:26px;color:#fff;-webkit-text-stroke:3px var(--ink);paint-order:stroke;white-space:nowrap}.fx.g{font-size:40px}.fx.crit{font-size:32px}.fx.p{font-size:18px}
+.fx,.vida,#tropas{will-change:transform}.fx{position:absolute;left:0;top:0;font-weight:800;font-size:26px;color:#fff;-webkit-text-stroke:3px var(--ink);paint-order:stroke;white-space:nowrap}.fx.g{font-size:40px}.fx.crit{font-size:32px}.fx.p{font-size:18px}
 .vida{position:absolute;left:0;top:0;width:78px;text-align:center;font-weight:800;font-size:21px;line-height:1;color:#fff;-webkit-text-stroke:4px var(--ink);paint-order:stroke}
 .vida u{display:block;height:11px;margin-top:1px;border:2px solid var(--ink);border-radius:4px;background:#3a4266;overflow:hidden}.vida u i{display:block;height:100%;background:#ff3d3d}
 .vida.ob{font-size:34px;width:120px}.vida.ob u{display:none}.vida.corra{color:#ff8f9b}.vida.ch{width:150px;font-size:26px}.vida.tp{font-size:0;width:84px}.vida.tp u i{background:#ffd23f}
