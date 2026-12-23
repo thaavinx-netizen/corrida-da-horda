@@ -212,7 +212,7 @@ function usaHabilidade() {
 
 // ---------- um passo do jogo ----------
 function passo(dt) {
-  t += dt; tempo += dt; squadX += (alvoX - squadX) * Math.min(1, dt * 12); faixa = squadX < -MEIO ? -1 : squadX > MEIO ? 1 : 0; const lados = faixa ? Math.min(fx(), 1.5 / raio) : fx(), r = raio * lados;
+  t += dt; tempo += dt; squadX += (alvoX - squadX) * Math.min(1, dt * 22); faixa = squadX < -MEIO ? -1 : squadX > MEIO ? 1 : 0; const lados = faixa ? Math.min(fx(), 1.5 / raio) : fx(), r = raio * lados;
   for (let i = 0; i < unid.length; i++) { // cada soldado corre para o seu lugar
     if (uh[i] < 0.1) { ux[i] = squadX + rnd(-0.6, 0.6); uz[i] = SZ + 0.8; ug[i] = 1; } if (ug[i] > 0) ug[i] -= dt * 1.6; uh[i] += (FUSAO[unid[i]].h - uh[i]) * Math.min(1, dt * 9); ux[i] += (squadX + px[i] * lados - ux[i]) * Math.min(1, dt * 11); uz[i] += (SZ + pz[i] * fz() * (faixa ? Math.sqrt(fx() / lados) : 1) - uz[i]) * Math.min(1, dt * 11);
   }
@@ -238,7 +238,7 @@ function passo(dt) {
     if (!e.past && e.z > SZ + 0.8) { e.past = true; if (e.tipo !== 'barril') perdeDefesa(e.elite ? 4 : 1, e.x); }
     if (e.z > 11) { e.hp = 0; continue; } if (!e.past && e.tipo !== 'barril') { vivos++; if (e.z > maisPerto) maisPerto = e.z; }
   }
-  if (hordas.length) hordas = hordas.filter(e => e.hp > 0); if (elites.length) elites = elites.filter(e => e.hp > 0); if (chefe && chefe.hp > 0) maisPerto = Math.max(maisPerto, chefe.z);
+  tiraMortos(hordas); tiraMortos(elites); if (chefe && chefe.hp > 0) maisPerto = Math.max(maisPerto, chefe.z);
   perigo += (lim((maisPerto + 26) / 24, 0, 1) - perigo) * Math.min(1, dt * 2); passoChefe(dt, vel, queima, r, ws); if (chefe && chefe.hp > 0) vivos++; if (estado !== 'jogo') return;
   passoLaterais(dt, ws);
   // fim da onda: horda morta. O que sobrou nas laterais vai embora.
@@ -246,6 +246,7 @@ function passo(dt) {
   if (n <= 0 && fenix) { fenix = false; ganhaTropas(pw('fenix')); texto('Fênix!', squadX, 2.4, SZ, '#ffd23f', 'g'); burst(squadX, 0.8, SZ, AMAR, 40, 1.5); }
   if (n <= 0) { burst(squadX, 0.5, SZ, AZUL, 30, 1.5); termina(false, 'Seu exército caiu'); } else if (defesa <= 0) termina(false, 'A horda passou');
 }
+function tiraMortos(L) { let j = 0; for (let i = 0; i < L.length; i++) if (L[i].hp > 0) { if (i !== j) L[j] = L[i]; j++; } L.length = j; } // sem criar lista nova a cada passo
 function fechaOnda() {
   hordas = hordas.filter(e => e.tipo !== 'barril'); pontua(250); if (!perdeuOnda) { perfeitas++; pontua(400); } if (onda >= ONDAS - 1 && modo !== 'infinito') { termina(true); return; }
   plano.garante(onda + 1); const d = plano.ondas[onda].dupla, P = plano.ondas[onda + 1]; corre = d ? 3.4 : 2.4; comboT = 1.6; SOM.toca('onda');

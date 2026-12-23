@@ -125,7 +125,7 @@ function trocar() { if (!escolhendo || !rl.troca) return; const tira = opcoes(rl
 function banir(k) { const i = rl.o.findIndex(o => o.k === k); if (i < 0 || !rl.bane) return; const novo = opcoes(rl.f[0], rl.o.map(o => o.k))(); if (!novo && rl.o.length === 1) return; rl.bane--; rl.ban.push(k); banindo = false; if (novo) rl.o[i] = novo; else rl.o.splice(i, 1); if (!mudo) { if (novo) salvo.visto[novo.k] = 1; desenhaEscolha(); } }
 function pega(k) {
   const o = escolhendo && rl.o && rl.o.find(o => o.k === k); if (!o) return; const q = RARO[o.r].n; rl.f.shift(); rl.o = null; daPoder(k, q);
-  sfx('brilho', squadX, 1.4, SZ - 0.5, 2.4, 0.5, 0, 0.8); SOM.toca('poder'); const d = depois; escolhendo = false; depois = null; $('escolha').hidden = true; ritmo = 0.15; nivelSujo = true; oferece(d);
+  sfx('brilho', squadX, 1.4, SZ - 0.5, 2.4, 0.5, 0, 0.8); SOM.toca('poder'); const d = depois; escolhendo = false; depois = null; $('escolha').hidden = true; ritmo = 0.45; nivelSujo = true; oferece(d);
 }
 function daPoder(k, q = 1) {
   const antes = rl.p[k] || 0; rl.p[k] = Math.min(teto(k), antes + q); q = rl.p[k] - antes; if (!mudo) salvo.visto[k] = 2;
