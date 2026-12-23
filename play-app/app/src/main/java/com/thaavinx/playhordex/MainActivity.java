@@ -2,6 +2,8 @@ package com.thaavinx.playhordex;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ContentValues;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.ConnectivityManager;
@@ -9,13 +11,18 @@ import android.net.NetworkInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.MediaStore;
+import android.util.Base64;
 import android.view.View;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+
+import java.io.OutputStream;
 
 /**
  * Casca do jogo: abre a versão publicada no site. Toda atualização do site
@@ -63,10 +70,46 @@ public class MainActivity extends Activity {
             }
         });
 
+        web.addJavascriptInterface(new Ponte(), "AppPlay");
         setContentView(web);
         hideSystemBars();
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
         else web.loadUrl(BuildConfig.GAME_URL);
+    }
+
+    /** O que o jogo pode pedir ao Android: só abrir a tela de compartilhar com a imagem do resultado. */
+    private class Ponte {
+        @JavascriptInterface
+        public void compartilhar(String png, String texto) {
+            Uri imagem = guarda(png);
+            runOnUiThread(() -> {
+                Intent i = new Intent(Intent.ACTION_SEND);
+                i.putExtra(Intent.EXTRA_TEXT, texto);
+                if (imagem == null) i.setType("text/plain");
+                else {
+                    i.setType("image/png");
+                    i.putExtra(Intent.EXTRA_STREAM, imagem);
+                    i.setClipData(ClipData.newRawUri(null, imagem));
+                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                }
+                try { startActivity(Intent.createChooser(i, "Compartilhar resultado")); } catch (Exception ignored) {}
+            });
+        }
+    }
+
+    /** Guarda a imagem na galeria, na pasta Play Hordex. Antes do Android 10 isso pediria permissão, então vai só o texto. */
+    private Uri guarda(String png) {
+        if (Build.VERSION.SDK_INT < 29) return null;
+        try {
+            ContentValues v = new ContentValues();
+            v.put(MediaStore.Images.Media.DISPLAY_NAME, "play-hordex-" + System.currentTimeMillis() + ".png");
+            v.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
+            v.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Play Hordex");
+            Uri u = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+            if (u == null) return null;
+            try (OutputStream o = getContentResolver().openOutputStream(u)) { o.write(Base64.decode(png, Base64.DEFAULT)); }
+            return u;
+        } catch (Exception e) { return null; }
     }
 
     private void showOffline() {
@@ -120,8 +163,9 @@ public class MainActivity extends Activity {
     @SuppressWarnings("deprecation")
     @Override
     public void onBackPressed() {
-        if (!showingOffline && web.canGoBack()) web.goBack();
-        else super.onBackPressed();
+        if (showingOffline) { super.onBackPressed(); return; }
+        // o jogo fecha a janela aberta ou pausa; se não havia nada para fechar, sai do app
+        web.evaluateJavascript("window.voltaApp ? voltaApp() : false", r -> { if (!"true".equals(r)) finish(); });
     }
 
     @Override
