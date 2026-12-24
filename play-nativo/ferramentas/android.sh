@@ -11,8 +11,10 @@ tudo() { echo "== log $1"; adb logcat -d | grep -i ' godot \| Godot \|GodotActiv
 pip install -q pillow; adb shell wm size 390x844; adb shell wm density 160; adb shell settings put secure immersive_mode_confirmations confirmed; adb shell input keyevent 82; sleep 15 # deixa o Android assentar
 adb install -r teste/play-hordex-nativo.apk || exit 1
 python3 -m http.server 8099 -d vazio >/dev/null 2>&1 & S=$!; adb reverse tcp:8099 tcp:8099
-abre; sleep 12 # num Android recém-ligado o sistema recria a tela na primeira abertura; vale a segunda
-abre; confere "abre com a versao do APK" "ATUALIZA rodando versao 1 " 30; sleep 12; foto 1-apk; tudo apk 40
+# num Android recém-ligado o sistema pode recriar a tela e fechar o app nas primeiras aberturas; vale a primeira que ficar aberta
+for i in 1 2 3 4 5; do abre; sleep 25; adb shell dumpsys window | grep mCurrentFocus | grep -q $P && break; echo "abertura $i: o sistema fechou a tela"; done
+adb shell dumpsys window | grep mCurrentFocus | grep -q $P && diz "OK fica aberto (abertura $i)" || { falhas=1; diz "FALHOU fica aberto"; }
+confere "abre com a versao do APK" "ATUALIZA rodando versao 1 " 30; foto 1-apk; tudo apk 40
 kill $S; python3 -m http.server 8099 -d servidor >/dev/null 2>&1 & S=$!; sleep 1
 adb logcat -c; adb shell input keyevent HOME; sleep 22; adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 confere "baixa a versao nova com o jogo aberto" "ATUALIZA baixou 2" 40; sleep 6; foto 2-aviso; tudo aviso
