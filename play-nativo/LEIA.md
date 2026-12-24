@@ -8,3 +8,4 @@ O jogo refeito em Godot 4.7 (GDScript, renderizador Mobile/Vulkan). Sem WebView 
 - `ferramentas/exporta.cjs`: traz os personagens e as imagens de `site/play`. `ferramentas/gera.sh N`: gera APK e pacote. `ferramentas/android.sh`: teste no emulador.
 - Publicação: workflow `play-nativo.yml`, a cada push que mexe nesta pasta.
 - Play Store: a versão da loja deve sair sem o atualizador, porque a loja não aceita app que baixa o próprio código.
+- O ritmo de quadros do Android (Swappy) está desligado em `project.godot`: com ele a tela congela no emulador, e só publicamos o que o teste abre.

@@ -20,6 +20,7 @@ window/stretch/mode="canvas_items"
 window/stretch/aspect="keep_width"
 window/handheld/orientation=1
 window/vsync/vsync_mode=1
+window/frame_pacing/android/enable_frame_pacing=false
 
 [gui]
 theme/custom_font="res://jogo/fonte/baloo-2-latin-800-normal.woff2"
