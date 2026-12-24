@@ -1,7 +1,7 @@
 // Play Hordex: guarda o jogo inteiro no aparelho, para abrir sem internet.
 // LISTA é escrita por ferramentas/versao.py: rode sempre que mudar algo em site/play, senão os celulares não recebem a versão nova.
 const LISTA = {
-  "bonecos.js": "e6a002b7937c9a94",
+  "bonecos.js": "e41bf98059814bb9",
   "cena.js": "5f2c20d8b674e866",
   "desenho.js": "57659f858255b898",
   "fundo.webp": "3cb1f77b0a961851",
