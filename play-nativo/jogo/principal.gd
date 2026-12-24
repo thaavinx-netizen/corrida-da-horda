@@ -60,7 +60,7 @@ func _ready() -> void:
 	exercito = Personagens.Multidao.new(self, "besteiro", false, true, 64); orc = Personagens.Multidao.new(self, "orc", false, true, 1)
 	_efeitos(); formacao()
 	painel = Painel.new(); add_child(painel); painel.troca_horda.connect(horda); painel.medir.connect(comeca_medida)
-	horda(900)
+	horda(300 if OS.has_feature("teste") else 900) # o emulador não tem placa de vídeo
 
 func _tela() -> void:
 	var s := get_viewport().get_visible_rect().size; var r := Vector2(get_window().size)

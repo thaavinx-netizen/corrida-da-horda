@@ -41,7 +41,9 @@ func _ready() -> void:
 func _de_tempos() -> void: get_tree().create_timer(180).timeout.connect(_de_tempos); verifica()
 
 func _notification(o: int) -> void:
-	if o == NOTIFICATION_APPLICATION_RESUMED and Time.get_ticks_msec() - _ult > 20000: verifica()
+	if o == NOTIFICATION_APPLICATION_RESUMED and Time.get_ticks_msec() - _ult > 20000:
+		for i in 3: await get_tree().process_frame # o primeiro quadro da volta conta o tempo parado e estouraria o prazo
+		verifica()
 	if o == NOTIFICATION_APPLICATION_PAUSED: apaga(TENTA)
 
 func _guardada() -> int:

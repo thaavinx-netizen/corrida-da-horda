@@ -8,7 +8,7 @@ abre() { adb shell am force-stop $P; adb logcat -c; adb shell monkey -p $P -c an
 foto() { adb exec-out screencap -p > fotos/$1.png; adb shell dumpsys window | grep -m1 mCurrentFocus; # vai também para o log, pequena
   python3 -c "import sys;from PIL import Image;i=Image.open('fotos/$1.png').convert('RGB');i.thumbnail((360,800));i.save('/tmp/f.jpg',quality=70)" && echo "FOTO $1 $(base64 -w0 /tmp/f.jpg)"; }
 tudo() { echo "== log $1"; adb logcat -d | grep -i ' godot \| Godot \|GodotActivity\|AndroidRuntime\|DEBUG  ' | tail -${2:-25} | cut -c1-220; }
-pip install -q pillow; adb shell settings put secure immersive_mode_confirmations confirmed; adb shell input keyevent 82; sleep 15 # deixa o Android assentar
+pip install -q pillow; adb shell wm size 390x844; adb shell wm density 160; adb shell settings put secure immersive_mode_confirmations confirmed; adb shell input keyevent 82; sleep 15 # deixa o Android assentar
 adb install -r teste/play-hordex-nativo.apk || exit 1
 python3 -m http.server 8099 -d vazio >/dev/null 2>&1 & S=$!; adb reverse tcp:8099 tcp:8099
 abre; sleep 12 # num Android recém-ligado o sistema recria a tela na primeira abertura; vale a segunda
