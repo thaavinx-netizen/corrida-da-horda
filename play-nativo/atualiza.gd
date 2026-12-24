@@ -99,9 +99,6 @@ func reabre() -> void:
 	apaga(TENTA)
 	if OS.has_feature("android") and Engine.has_singleton("AndroidRuntime"):
 		var tela = Engine.get_singleton("AndroidRuntime").getActivity()
-		var i = tela.getPackageManager().getLaunchIntentForPackage(tela.getPackageName())
-		i.addFlags(0x10008000) # nova tarefa, limpando a atual
-		tela.startActivity(i)
-		await get_tree().create_timer(0.25).timeout
-		OS.kill(OS.get_process_id())
+		JavaClassWrapper.wrap("org.godotengine.godot.utils.ProcessPhoenix").triggerRebirth(tela) # fecha este processo e abre outro; o Godot não reabre dentro do mesmo
+		return
 	get_tree().quit()
