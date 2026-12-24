@@ -89,7 +89,7 @@ function comecaOnda() {
   }
   for (const e of els) { if (e.tipo) nova.push(bicho(e.x, e.z, e.k, hp * e.v, { tipo: e.tipo, v: e.vel || 1 })); else { const o = bicho(e.x, e.z, 3, Math.round(30 * hp), { elite: true }); nova.push(o); elites.push(o); } }
   nova.sort((a, b) => b.z - a.z); hordas = hordas.concat(nova);
-  if (ehChefe(onda)) { const v = Math.round(vidaChefe(onda) * fv * (1 - pp('destino'))), f = ehFinal(onda); chefe = { x: 0, z: z0 - (f ? 9 : 6), hp: v, max: v, atk: 0, flash: 0, frio: 0, desc: 0, fogo: 0, final: f, morre: 0, mira: 3, av: null }; hordas = hordas.filter(e => e.x ** 2 + (e.z - chefe.z) ** 2 > 4); orc.scale.setScalar(f ? 3.6 : 2.6); orc.visible = true; orcA && orcA.toca('run'); SOM.toca('chefe'); aviso(f ? 'Chefão!' : 'Chefe!', 'saia da marca vermelha'); }
+  if (ehChefe(onda)) { const v = Math.round(vidaChefe(onda) * fv * (1 - pp('destino'))), f = ehFinal(onda); chefe = { x: 0, z: z0 - (f ? 9 : 6), hp: v, max: v, atk: 0, flash: 0, frio: 0, desc: 0, fogo: 0, final: f, morre: 0, mira: 3, av: null }; hordas = hordas.filter(e => e.x ** 2 + (e.z - chefe.z) ** 2 > 4); orc.scale.setScalar(f ? 3.6 : 2.6); orc.visible = true; orcA && orcA.toca('anda'); SOM.toca('chefe'); aviso(f ? 'Chefão!' : 'Chefe!', 'saia da marca vermelha'); }
   poeLaterais(P, ev, fv);
 }
 const CORP = { mais: '#1f8fff', ouro: '#e89a00', cresce: '#0ca678', menos: '#d7263d', misterio: '#7a2ff0' };
@@ -146,11 +146,11 @@ function fere(e, q, fonte) {
   if (e.tipo === 'bomba') estoura(e, 2, 3.5, ''); if (sorte(pp('explode'))) { sfx('exM', e.x, 0.8, e.z, 1.9, 0.3, 0, 0.8); const g = tem('inferno'); area(e.x, e.z, g ? 2.5 : 1.7, 2.5 * hpDano, e, 'explode', g ? v => { v.fogo = 3; } : null); }
 }
 // o monstro é jogado para o alto, gira e se desfaz
-function voaMorto(e, forca) { if (e.z < -44 || mortos.length > (leve ? 30 : 100)) return; mortos.push({ x: e.x, y: 0, z: e.z, vx: rnd(-3, 3) * forca, vy: rnd(4, 8) * forca * (e.elite ? 1.2 : 1), vz: rnd(-7, -2) * forca, t: 0, k: e.k, elite: e.elite, giro: rnd(-1, 1), rx: 0, vr: rnd(-9, -4), bate: false }); }
+function voaMorto(e, forca) { if (e.z < -44 || mortos.length > (leve ? 30 : 100)) return; mortos.push({ x: e.x, y: 0, z: e.z, vx: rnd(-3, 3) * forca, vy: rnd(4, 8) * forca * (e.elite ? 1.2 : 1), vz: rnd(-7, -2) * forca, t: 0, k: e.k, elite: e.elite, tipo: e.tipo, giro: rnd(-1, 1), rx: 0, vr: rnd(-9, -4), bate: false }); }
 function estoura(e, r, q, fonte) { sfx('exG', e.x, 1, e.z, r * 1.5, 0.45, 0, 0.7); burst(e.x, 1, e.z, AMAR, 16, 1.3); shake = Math.max(shake, 0.25); SOM.toca('explode'); area(e.x, e.z, r, q * hpDano, e, fonte); }
 function area(x, z, r, q, menos, fonte, extra) { for (const v of hordas) if (v !== menos && v.hp > 0 && !v.past && (v.x - x) ** 2 + (v.z - z) ** 2 < r * r) { fere(v, q, fonte); if (extra && v.hp > 0) extra(v); } if (chefe && chefe.hp > 0 && (chefe.x - x) ** 2 + (chefe.z - z) ** 2 < (r + 1) ** 2) fere(chefe, q, fonte); }
 function morreChefe() {
-  chefesMortos++; lento = chefe.final ? 1.6 : 0.9; burst(chefe.x, 2, chefe.z, VERM, 90, 2); burst(chefe.x, 2, chefe.z, AMAR, 50, 2); shake = 1.2; vibra([80, 40, 160]); SOM.toca('chefeMorre'); for (let i = 0; i < 6; i++) sfx(i % 2 ? 'exM' : 'exG', chefe.x + rnd(-2, 2), rnd(1, 4), chefe.z, rnd(1.8, 3.4), rnd(0.4, 0.8)); orcA && orcA.toca('die'); chefe.morre = 1.6; chefe.av = null;
+  chefesMortos++; lento = chefe.final ? 1.6 : 0.9; burst(chefe.x, 2, chefe.z, VERM, 90, 2); burst(chefe.x, 2, chefe.z, AMAR, 50, 2); shake = 1.2; vibra([80, 40, 160]); SOM.toca('chefeMorre'); for (let i = 0; i < 6; i++) sfx(i % 2 ? 'exM' : 'exG', chefe.x + rnd(-2, 2), rnd(1, 4), chefe.z, rnd(1.8, 3.4), rnd(0.4, 0.8)); orcA && orcA.toca('morrer'); chefe.morre = 1.6; chefe.av = null;
   if (chefe.final && modo !== 'infinito') for (const e of hordas) if (e.hp > 0) { e.hp = 0; if (e.tipo === 'barril') continue; abates++; pontua(6); if (!mudo) voaMorto(e, 1.3); }
 }
 function quebra(o) {
@@ -233,7 +233,7 @@ function passo(dt) {
     e.z += (e.past ? 7 : vel * e.v * (e.frio > 0 ? 0.35 : 1)) * dt + ws * dt;
     if (!e.past && n > 0 && e.z > SZ - r - 0.2 && e.z < SZ + 1.5 && Math.abs(e.x - squadX) < r + 0.25) {
       e.hp = 0; let q = e.elite ? inteiro((6 + 2 * Math.min(12, onda)) * (1 - pp('pesado')) * (aliados.lanceiro ? 0.75 : 1)) : e.tipo === 'bomba' || e.tipo === 'barril' ? 4 : e.tipo === 'escudo' ? 3 : sorte(pp('armadura')) ? 0 : 1; if (q && sagrado > 0) { sagrado--; q = 0; burst(e.x, 0.8, e.z, AMAR, 5); } q = perdeTropas(q);
-      if (!mudo) { if (e.tipo === 'barril' || e.tipo === 'bomba') sfx('exG', e.x, 1, e.z, 3, 0.4); else mortos.push({ x: e.x, y: 0, z: e.z, vx: 0, vy: 0, vz: 0, t: 0.35, k: e.k, elite: e.elite, giro: 0, rx: 0, vr: 0, bate: true }); if (q) { burst(e.x, 0.5, e.z + 0.5, AZUL, 5); shake = Math.max(shake, 0.2); if (q > 2) { texto('-' + q, squadX, 2.2, SZ, '#ffb0b8'); vibra(30); } } } continue;
+      if (!mudo) { if (e.tipo === 'barril' || e.tipo === 'bomba') sfx('exG', e.x, 1, e.z, 3, 0.4); else mortos.push({ x: e.x, y: 0, z: e.z, vx: 0, vy: 0, vz: 0, t: 0.35, k: e.k, elite: e.elite, tipo: e.tipo, giro: 0, rx: 0, vr: 0, bate: true }); if (q) { burst(e.x, 0.5, e.z + 0.5, AZUL, 5); shake = Math.max(shake, 0.2); if (q > 2) { texto('-' + q, squadX, 2.2, SZ, '#ffb0b8'); vibra(30); } } } continue;
     }
     if (!e.past && e.z > SZ + 0.8) { e.past = true; if (e.tipo !== 'barril') perdeDefesa(e.elite ? 4 : 1, e.x); }
     if (e.z > 11) { e.hp = 0; continue; } if (!e.past && e.tipo !== 'barril') { vivos++; if (e.z > maisPerto) maisPerto = e.z; }
@@ -261,8 +261,8 @@ function passoChefe(dt, vel, queima, r, ws) {
   if (c.av) { c.av.t -= dt; if (c.av.t <= 0) { const a = c.av; c.av = null; c.mira = c.final ? 4 : 5.5; const pegou = a.faixa ? faixa === a.lado : Math.abs(squadX - a.x) < a.r + Math.min(r, 1.4) * 0.5; if (!mudo) { for (let i = 0; i < 4; i++) sfx('exG', a.x + rnd(-1.5, 1.5), 1, SZ + rnd(-1.5, 1.5), 3, 0.45); shake = Math.max(shake, 0.8); vibra(70); SOM.toca('explode'); } if (pegou) { const q = perdeTropas(inteiro((4 + n * 0.16) * (1 - pp('pesado')))); texto('-' + q, squadX, 2.6, SZ, '#ff5c74', 'g'); } else texto('Desviou!', squadX, 2.6, SZ, '#8dffb8'); } }
   else if (c.z > -34 && (c.mira -= dt) <= 0) { const todo = c.final && Math.random() < 0.45; c.av = { x: todo ? faixa * LADO : squadX, r: 2, faixa: todo, lado: faixa, t: c.final ? 1.35 : 1.5, t0: c.final ? 1.35 : 1.5 }; SOM.toca('alerta'); }
   if (c.frio > 0) return; const para = SZ - (faixa ? 0.6 : r) - 1.4;
-  if (c.z < para) { c.z = Math.min(para, c.z + vel * 0.95 * dt); orcA && orcA.toca('run'); }
-  else { orcA && orcA.toca('attack'); c.atk -= dt; if (c.atk <= 0) { c.atk = 0.5; if (faixa) perdeDefesa(c.final ? 3 : 2, c.x); else { const q = perdeTropas(inteiro((c.final ? 9 : 5) * (1 - pp('pesado')))); if (q) texto('-' + q, squadX, 2.4, SZ, '#ffb0b8'); burst(squadX, 0.6, SZ - r, AZUL, 10); shake = 0.5; } } }
+  if (c.z < para) { c.z = Math.min(para, c.z + vel * 0.95 * dt); orcA && orcA.toca('anda'); }
+  else { orcA && orcA.toca('bate'); c.atk -= dt; if (c.atk <= 0) { c.atk = 0.5; if (faixa) perdeDefesa(c.final ? 3 : 2, c.x); else { const q = perdeTropas(inteiro((c.final ? 9 : 5) * (1 - pp('pesado')))); if (q) texto('-' + q, squadX, 2.4, SZ, '#ffb0b8'); burst(squadX, 0.6, SZ - r, AZUL, 10); shake = 0.5; } } }
   c.x += (lim(squadX, -1.2, 1.2) - c.x) * Math.min(1, dt * 1.2);
 }
 function pegaPortao(p) {

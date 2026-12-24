@@ -10,8 +10,8 @@ Jogo separado, com app próprio. Não usa nenhum arquivo do Hordex.
 
 - `site/play/` – o jogo (mesmo GitHub Pages, em `/play/`). Os scripts dividem o mesmo escopo e a ordem em `index.html` importa:
   - `regras.js` (partida e equilíbrio), `poderes.js` (poderes, combinações, escolhas), `telas.js` (o que fica salvo, menus, loja, missões, fim);
-  - `cena.js` (modelos, cenários, efeitos), `desenho.js` (cada quadro), `som.js` (sons e música gerados na hora);
-  - `modelos.js`, `herois.js` e `imagens.js` são só dados.
+  - `bonecos.js` (todos os personagens e objetos cartoon, modelados e animados por código), `cena.js` (cenários, multidão, efeitos), `desenho.js` (cada quadro), `som.js` (sons e música gerados na hora);
+  - `imagens.js` é só dados.
 - `play-app/` – casca Android própria (`com.thaavinx.playhordex`), gerada por `.github/workflows/play-apk.yml` na release `play-apk`.
 - `play-ranking/` – como ligar o ranking entre jogadores (Supabase). Enquanto `site/play/ranking.js` estiver vazio, ele fica desligado.
 - Sem internet: `site/play/sw.js` guarda o jogo no aparelho. **Depois de mudar qualquer coisa em `site/play`, rode `python3 ferramentas/versao.py`**, senão os celulares não recebem a versão nova. O workflow "Conferir a versão" falha se faltar.

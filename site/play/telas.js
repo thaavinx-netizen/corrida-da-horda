@@ -141,7 +141,7 @@ $('tC').addEventListener('click', e => {
   if (a) { salvo.aj[a] = !salvo.aj[a]; salva(); if (a === 'leve') ajustaLeve(); if (a === 'vibra') vibra(60); SOM.toca('botao'); abreTela('ajustes'); return; }
   if (v) { const V = VISUAIS[v]; if (!salvo.tem.includes(v)) { if (V.q || salvo.gold < V.p) return; salvo.gold -= V.p; salvo.tem.push(v); SOM.toca('premio'); } else SOM.toca('botao'); salvo.usa[V.tipo] = v; salva(); veste(); abreTela('loja'); }
 });
-aoAbrir = () => { for (const c in CENARIOS) vesteCenario(c, false); aquece(); vesteCenario('campo', false); for (const k in GENTE) fotos[k] = fotoDe(GENTE[k], 'para', -0.35); fotos.besteiro = fotoDe(SOLDADO, 'atira', -0.35); veste(); console.log('Play Hordex pronto', navigator.onLine ? 'com internet' : 'sem internet', navigator.serviceWorker && navigator.serviceWorker.controller ? 'do aparelho' : 'da rede'); if (estado === 'menu') inicio(); };
+aoAbrir = () => { for (const c in CENARIOS) vesteCenario(c, false); aquece(); vesteCenario('campo', false); for (const k in GENTE) fotos[k] = fotoDe(GENTE[k], 'para', -0.35); veste(); console.log('Play Hordex pronto', navigator.onLine ? 'com internet' : 'sem internet', navigator.serviceWorker && navigator.serviceWorker.controller ? 'do aparelho' : 'da rede'); if (estado === 'menu') inicio(); };
 
 // ---------- sem internet: sw.js guarda o jogo no aparelho e baixa versões novas em segundo plano ----------
 let versaoNova = null; // versão já baixada, à espera de a pessoa estar no menu

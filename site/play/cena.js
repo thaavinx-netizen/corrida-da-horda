@@ -9,7 +9,7 @@ const MAXN = 999, MAXTIROS = 700;
 const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' });
 const scene = new THREE.Scene();
 const ceuC = document.createElement('canvas'); ceuC.width = 4; ceuC.height = 256; scene.background = new THREE.CanvasTexture(ceuC);
-const NEVOA = new THREE.Color('#63b85e'); scene.fog = new THREE.Fog(NEVOA, 55, 130);
+scene.fog = new THREE.Fog(NEVOA, 55, 130);
 const camera = new THREE.PerspectiveCamera(60, 1, 0.5, 200);
 const luzes = () => { const s = new THREE.DirectionalLight('#fff3d6', 0.85); s.position.set(-10, 22, 14); return [new THREE.HemisphereLight('#ffffff', '#6fb35a', 0.8), s]; };
 scene.add(...luzes());
@@ -45,7 +45,7 @@ TEX.horiz.wrapS = THREE.MirroredRepeatWrapping; horizonte.renderOrder = -2; scen
 const plaCeu = (k, h) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(h * aspect(k), h), new THREE.MeshBasicMaterial({ map: TEX[k], transparent: true, fog: false, depthWrite: false, alphaTest: 0.05 })); m.renderOrder = -3; scene.add(m); return m; };
 const nuvens = [['n1', 12], ['n2', 9], ['n3', 7], ['n4', 5], ['n5', 6], ['n6', 4], ['n2', 8], ['n3', 6]].map(([k, h], i) => { const m = plaCeu(k, h); m.position.set(rnd(-70, 70), 18 + (i * 37 % 40), LONGE - 8 - i); return { m, v: rnd(0.4, 1.3) }; });
 
-const blobM = new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.22, depthWrite: false }), blobG = new THREE.CircleGeometry(0.5, 14); blobG.rotateX(-Math.PI / 2);
+const blobM = new THREE.MeshBasicMaterial({ color: '#1c0f4a', transparent: true, opacity: 0.3, depthWrite: false }), blobG = new THREE.CircleGeometry(0.5, 14); blobG.rotateX(-Math.PI / 2);
 const DECO = [['c_arvore_verde', 4.2, 6], ['c_arvore_outono', 4, 3], ['c_pinheiro', 4.8, 6], ['c_arbusto', 1.4, 4], ['c_arbusto_flores', 1.4, 3], ['c_arbusto_frutas', 1.4, 2], ['c_rocha_grande', 2.2, 3], ['c_pedra_media', 1.2, 2], ['c_toco', 1, 2], ['c_barril', 1.1, 1], ['c_caixa', 1, 1], ['c_placa', 1.6, 1], ['c_cerca', 1, 3]];
 const decoLista = DECO.flatMap(([k, h, w]) => Array(w).fill([k, h])), matas = [];
 // um desenho por figura (13) e um para todas as sombras, em vez de dois por árvore
@@ -58,97 +58,29 @@ function desenhaMatas(dz) { // só refaz as contas quando algo andou
   for (const k in matasM) matasM[k].instanceMatrix.needsUpdate = true; matasS.instanceMatrix.needsUpdate = true;
 }
 
-// ---------- modelos 3D ----------
-function leGLB(nome, pronto) {
-  try { window.createImageBitmap = undefined; } catch (e) {} // textura por <img>: funciona em qualquer WebView
-  const bin = atob(MODELOS[nome]), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
-  new THREE.GLTFLoader().parse(buf.buffer, '', pronto, e => console.error('modelo', nome, e));
-}
-// Cada quadro da animação é calculado uma vez, ao abrir, e guardado em uma textura: uma multidão inteira sai em um único desenho.
-const FPS = 15, LARG = 1024;
-function assa(g, alt, CL, MAX) { // CL: nome do clipe -> { de: animações tocadas juntas, fica: não repete }
-    const raiz = g.scene, partes = []; let V = 0, mapa = null;
-    raiz.updateMatrixWorld(true);
-    raiz.traverse(m => { if (m.isMesh) { partes.push({ m, v0: V }); V += m.geometry.attributes.position.count; mapa = mapa || m.material.map; } });
-    const val = (a, i, c) => { const v = (a.isInterleavedBufferAttribute ? a.data.array[i * a.data.stride + a.offset + c] : a.array[i * a.itemSize + c]); // a r128 não desfaz a normalização
-      const A = a.isInterleavedBufferAttribute ? a.data.array : a.array;
-      return !a.normalized ? v : A instanceof Int16Array ? v / 32767 : A instanceof Int8Array ? v / 127 : A instanceof Uint16Array ? v / 65535 : v / 255; };
-    const uv = new Float32Array(V * 2), id = new Float32Array(V), glow = new Float32Array(V), pos = new Float32Array(V * 3), ind = [];
-    for (const p of partes) {
-      const G = p.m.geometry, N = G.attributes.position.count, a = G.attributes, sk = p.m.isSkinnedMesh; p.N = N;
-      p.p = new Float32Array(N * 3); p.n = new Float32Array(N * 3); if (sk) { p.j = new Uint16Array(N * 4); p.w = new Float32Array(N * 4); }
-      for (let i = 0; i < N; i++) {
-        for (let c = 0; c < 3; c++) { p.p[i * 3 + c] = val(a.position, i, c); p.n[i * 3 + c] = val(a.normal, i, c); }
-        if (sk) for (let c = 0; c < 4; c++) { p.j[i * 4 + c] = val(a.skinIndex, i, c); p.w[i * 4 + c] = val(a.skinWeight, i, c); }
-        if (a.uv && p.m.material.map) { uv[(p.v0 + i) * 2] = val(a.uv, i, 0); uv[(p.v0 + i) * 2 + 1] = val(a.uv, i, 1); }
-        id[p.v0 + i] = p.v0 + i; glow[p.v0 + i] = p.m.material.map ? 0 : 1; // sem textura = olhos acesos
-      }
-      for (let i = 0; i < G.index.count; i++) ind.push(G.index.getX(i) + p.v0);
-    }
-    const clipes = {}; let F = 0;
-    for (const k in CL) { const cs = CL[k].de.map(n => g.animations.find(a => a.name === n)), d = Math.max(...cs.map(c => c.duration)), n = Math.max(2, Math.round(d * FPS)); clipes[k] = { cs, f0: F, n, d, fica: CL[k].fica }; F += n; }
-    const D = new Float32Array(LARG * Math.ceil(F * V / LARG) * 4), mix = new THREE.AnimationMixer(raiz), M = new THREE.Matrix4(), s = 1 / alt, oct = v => Math.round((v * 0.5 + 0.5) * 255);
-    for (const k in clipes) {
-      const C = clipes[k]; mix.stopAllAction(); for (const c of C.cs) mix.clipAction(c).reset().play();
-      for (let f = 0; f < C.n; f++) {
-        mix.setTime(C.fica ? f / (C.n - 1) * C.d * 0.999 : f / C.n * C.d); raiz.updateMatrixWorld(true);
-        for (const p of partes) {
-          const E = p.m.isSkinnedMesh ? p.m.skeleton.bones.map((b, i) => M.multiplyMatrices(b.matrixWorld, p.m.skeleton.boneInverses[i]).multiply(p.m.bindMatrix).elements.slice()) : [p.m.matrixWorld.elements];
-          for (let i = 0; i < p.N; i++) {
-            const x = p.p[i * 3], y = p.p[i * 3 + 1], z = p.p[i * 3 + 2], a = p.n[i * 3], b = p.n[i * 3 + 1], c = p.n[i * 3 + 2]; let X = 0, Y = 0, Z = 0, A = 0, B = 0, H = 0;
-            for (let q = 0; q < (p.j ? 4 : 1); q++) {
-              const w = p.j ? p.w[i * 4 + q] : 1; if (!w) continue; const e = E[p.j ? p.j[i * 4 + q] : 0];
-              X += w * (e[0] * x + e[4] * y + e[8] * z + e[12]); Y += w * (e[1] * x + e[5] * y + e[9] * z + e[13]); Z += w * (e[2] * x + e[6] * y + e[10] * z + e[14]);
-              A += w * (e[0] * a + e[4] * b + e[8] * c); B += w * (e[1] * a + e[5] * b + e[9] * c); H += w * (e[2] * a + e[6] * b + e[10] * c);
-            }
-            const l = Math.hypot(A, B, H) || 1, t = ((C.f0 + f) * V + p.v0 + i) * 4; D[t] = X * s; D[t + 1] = Y * s; D[t + 2] = Z * s; D[t + 3] = oct(A / l) + oct(B / l) * 256 + oct(H / l) * 65536;
-          }
-        }
-      }
-    }
-    const alto = D.length / 4 / LARG, tx = new THREE.DataTexture(D, LARG, alto, THREE.RGBAFormat, THREE.FloatType); tx.minFilter = tx.magFilter = THREE.NearestFilter; tx.generateMipmaps = false; tx.needsUpdate = true;
-    const geo = new THREE.BufferGeometry(), din = q => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MAX * q), q); a.setUsage(THREE.DynamicDrawUsage); return a; }; geo.setIndex(ind);
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(V * 3), 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-    geo.setAttribute('aId', new THREE.BufferAttribute(id, 1)); geo.setAttribute('aGlow', new THREE.BufferAttribute(glow, 1)); const anim = din(3), luz = din(3); geo.setAttribute('aAnim', anim); geo.setAttribute('aLuz', luz);
-    if (mapa) mapa.encoding = THREE.LinearEncoding;
-    const m = new THREE.MeshLambertMaterial({ color: '#c4beb6', map: mapa, side: THREE.DoubleSide });
-    m.onBeforeCompile = sh => {
-      sh.uniforms.vat = { value: tx }; sh.uniforms.vatN = { value: new THREE.Vector3(V, LARG, alto) };
-      sh.vertexShader = `uniform highp sampler2D vat; uniform vec3 vatN; attribute float aId, aGlow; attribute vec3 aAnim, aLuz; varying vec3 vLuz; varying float vGlow;
-vec4 quadro(float f) { float i = f * vatN.x + aId, y = floor(i / vatN.y); return texture2D(vat, (vec2(i - y * vatN.y, y) + 0.5) / vatN.yz); }
-` + sh.vertexShader.replace('#include <beginnormal_vertex>', `vec4 q0 = quadro(aAnim.x), q1 = quadro(aAnim.y); vLuz = aLuz; vGlow = aGlow;
-vec3 objectNormal = vec3(mod(q0.w, 256.0), mod(floor(q0.w / 256.0), 256.0), floor(q0.w / 65536.0)) / 127.5 - 1.0;`).replace('#include <begin_vertex>', 'vec3 transformed = mix(q0.xyz, q1.xyz, aAnim.z);');
-      sh.fragmentShader = 'varying vec3 vLuz; varying float vGlow;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vLuz + vGlow * vec3(0.6, 0.5, 0.0);');
-    };
-    const mesh = new THREE.InstancedMesh(geo, m, MAX), o = new THREE.Object3D(); mesh.frustumCulled = false; mesh.count = 0; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(mesh);
-    return { mesh, n: 0, MAX, material: m,
-      // clipe que repete: p em voltas; clipe que fica: p de 0 a 1
-      add(x, y, z, h, clipe, p, giro, r, g, b, rx = 0) {
-        if (this.n >= MAX) return; const C = clipes[clipe], f = C.fica ? lim(p, 0, 1) * (C.n - 1) : (p - Math.floor(p)) * C.n, a = Math.min(C.n - 1, Math.floor(f)), i = this.n++;
-        anim.setXYZ(i, C.f0 + a, C.f0 + (C.fica ? Math.min(C.n - 1, a + 1) : (a + 1) % C.n), f - a); luz.setXYZ(i, r, g, b); o.position.set(x, y, z); o.rotation.set(rx, giro, 0); o.scale.setScalar(h); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix);
-      },
-      fim() { mesh.count = this.n; this.n = 0; if (mesh.count) { manda(mesh.instanceMatrix, mesh.count); manda(anim, mesh.count); manda(luz, mesh.count); } } };
-}
-// tipos de monstro: vida em relação ao comum da onda, altura, altura do modelo original
-const TIPOS = [{ k: 'lacaio', v: 1, h: 1.2, alt: 2.129 }, { k: 'ladino', v: 1, h: 1.25, alt: 2.256 }, { k: 'mago', v: 1.6, h: 1.35, alt: 2.593 }, { k: 'guerreiro', v: 2.4, h: 1.45, alt: 2.575 }];
+// ---------- personagens (desenhados em bonecos.js) ----------
+// tipos de monstro: vida em relação ao comum da onda e altura
+const TIPOS = [{ k: 'goblin', v: 1, h: 1.2 }, { k: 'esqueleto', v: 1, h: 1.25 }, { k: 'xama', v: 1.6, h: 1.35 }, { k: 'ciclope', v: 2.4, h: 1.45 }];
+// quem aparece: os 4 tipos comuns e, depois deles, um personagem próprio para cada função especial
+const CARAS = [...TIPOS.map(T => T.k), 'escudeiro', 'corredor', 'bombardeiro', 'elite'], ESPECIAL = { escudo: 4, corre: 5, bomba: 6 }, cara = e => e.elite ? 7 : ESPECIAL[e.tipo] || e.k;
 const HORDA = [], ELITE = 1.9, altura = e => TIPOS[e.k].h * (e.elite ? ELITE : 1);
-let SOLDADO = null, perto = 150; // perto: quantos monstros da frente usam o modelo completo
+let perto = 90; // perto: quantos monstros da frente usam o modelo completo
 // Multidão ao fundo: fotos dos próprios modelos correndo, viradas para a câmera. Custa quase nada, então a horda pode ter centenas.
 const FUNDO = (() => {
   const Q = 16, LADOQ = 128, MAX = 1500, rt = new THREE.WebGLRenderTarget(Q * LADOQ, 4 * LADOQ, { minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true });
   const base = new THREE.PlaneGeometry(1.5, 1.5), geo = new THREE.InstancedBufferGeometry(), din = q => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MAX * q), q); a.setUsage(THREE.DynamicDrawUsage); return a; };
   geo.index = base.index; geo.setAttribute('position', base.attributes.position); geo.setAttribute('uv', base.attributes.uv); const P = din(4), L = din(4); geo.setAttribute('aP', P); geo.setAttribute('aL', L);
-  const m = new THREE.ShaderMaterial({ uniforms: { t: { value: rt.texture }, nev: { value: NEVOA }, lon: { value: new THREE.Vector2(55, 130) } }, side: THREE.DoubleSide,
+  const m = new THREE.ShaderMaterial({ uniforms: { t: { value: rt.texture }, nev: { value: NEVOA }, lon: { value: LONGEF } }, side: THREE.DoubleSide,
     vertexShader: `attribute vec4 aP, aL; varying vec2 vU; varying vec3 vL; varying float vZ; void main() { float q = mod(aP.w, 16.0), k = floor(aP.w / 16.0); vU = (vec2(q, k) + uv) / vec2(16.0, 4.0); vL = aL.rgb;
       vec4 v = viewMatrix * vec4(aP.x, aP.z * 0.5, aP.y, 1.0); v.xy += position.xy * aP.z; vZ = -v.z; gl_Position = projectionMatrix * v; }`,
     fragmentShader: 'uniform sampler2D t; uniform vec3 nev; uniform vec2 lon; varying vec2 vU; varying vec3 vL; varying float vZ; void main() { vec4 c = texture2D(t, vU); if (c.a < 0.4) discard; gl_FragColor = vec4(mix(c.rgb / c.a + vL, nev, smoothstep(lon.x, lon.y, vZ)), 1.0); }' });
   const mesh = new THREE.Mesh(geo, m); mesh.frustumCulled = false; geo.instanceCount = 0; scene.add(mesh); let n = 0;
   return { mat: m,
     fotografa() {
-      const cena = new THREE.Scene(), cam = new THREE.OrthographicCamera(-0.75, 0.75, 0.75, -0.75, 0.1, 20), a = 0.38; cena.add(...luzes()); cam.position.set(0, 0.5 + Math.sin(a) * 5, Math.cos(a) * 5); cam.lookAt(0, 0.5, 0);
+      const cena = new THREE.Scene(), cam = new THREE.OrthographicCamera(-0.75, 0.75, 0.75, -0.75, 0.1, 20), a = 0.38; const { tela } = BONECOS, w0 = tela.x, h0 = tela.y; tela.set(LADOQ, LADOQ); cam.position.set(0, 0.5 + Math.sin(a) * 5, Math.cos(a) * 5); cam.lookAt(0, 0.5, 0);
       const cor = new THREE.Color(); renderer.getClearColor(cor); const al = renderer.getClearAlpha(); renderer.setClearColor('#000000', 0); renderer.autoClear = false; renderer.setRenderTarget(rt); renderer.clear();
-      HORDA.forEach((H, k) => { cena.add(H.mesh); for (let q = 0; q < Q; q++) { H.add(0, 0, 0, 1, 'anda', q / Q, 0, 0, 0, 0); H.fim(); rt.viewport.set(q * LADOQ, k * LADOQ, LADOQ, LADOQ); rt.scissor.copy(rt.viewport); rt.scissorTest = true; renderer.setRenderTarget(rt); renderer.render(cena, cam); } scene.add(H.mesh); });
-      renderer.setRenderTarget(null); renderer.autoClear = true; renderer.setClearColor(cor, al);
+      HORDA.slice(0, 4).forEach((H, k) => { cena.add(H.mesh); for (let q = 0; q < Q; q++) { H.add(0, 0, 0, 1, 'anda', q / Q, 0, 0, 0, 0); H.fim(); rt.viewport.set(q * LADOQ, k * LADOQ, LADOQ, LADOQ); rt.scissor.copy(rt.viewport); rt.scissorTest = true; renderer.setRenderTarget(rt); renderer.render(cena, cam); } scene.add(H.mesh); });
+      renderer.setRenderTarget(null); renderer.autoClear = true; renderer.setClearColor(cor, al); tela.set(w0, h0);
     },
     add(x, z, h, k, fase, r, g, b) { if (n >= MAX) return; P.setXYZW(n, x, z, h, k * Q + Math.floor((fase - Math.floor(fase)) * Q)); L.setXYZW(n++, r, g, b, 0); },
     fim() { geo.instanceCount = n; if (n) { manda(P, n); manda(L, n); } n = 0; } };
@@ -158,25 +90,17 @@ const sombra = (x, z, s) => { if (nSom >= 500) return; dummy.position.set(x, 0.0
 const aneis = Array.from({ length: 10 }, () => { const m = new THREE.Mesh(new THREE.RingGeometry(0.75, 1, 28), new THREE.MeshBasicMaterial({ color: '#ff3d3d', transparent: true, opacity: 0.85, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = 0.05; m.visible = false; scene.add(m); return m; });
 
 const orc = new THREE.Group(); let orcA = null; orc.visible = false; scene.add(orc);
-let faltam = 9, aoAbrir = null; const pronto = () => { if (--faltam) return; FUNDO.fotografa(); $('carrega').hidden = true; if (aoAbrir) aoAbrir(); };
-const GENTE = {}, GENTE_ALT = { maga: 2.701, cavaleiro: 2.358, barbaro: 2.383 }; // heróis e aliados
-const PASSOS = { anda: { de: ['run'] }, bate: { de: ['attack'], fica: 1 }, morre: { de: ['die'], fica: 1 } };
-TIPOS.forEach((E, i) => setTimeout(() => leGLB(E.k, g => { HORDA[i] = assa(g, E.alt, PASSOS, 170); pronto(); }), 30 + i * 40));
-setTimeout(() => leGLB('besteiro', g => {
-  g.scene.traverse(o => { if (o.isMesh && (o.name.includes('Crossbow') || (o.parent && o.parent.name.includes('Crossbow')))) (o.name.includes('Crossbow') ? o : o.parent).scale.multiplyScalar(1.45); });
-  SOLDADO = assa(g, 2.236, { corre: { de: ['pernas', 'tronco'] }, atira: { de: ['tronco'] } }, 70); SOLDADO.mesh.material.color.set('#e6e6e6'); pronto();
-}), 200);
-setTimeout(() => leGLB('orc', g => {
-  const mats = []; g.scene.scale.multiplyScalar(1.5 / 3.042); g.scene.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.material.metalness = 0; o.material.roughness = 0.85; if (o.material.map) o.material.map.encoding = THREE.LinearEncoding; mats.push(o.material); } });
-  const mix = new THREE.AnimationMixer(g.scene), acts = {}; for (const c of g.animations) acts[c.name] = mix.clipAction(c); acts.die.setLoop(THREE.LoopOnce); acts.die.clampWhenFinished = true; orc.add(g.scene); let agora = '';
-  orcA = { mix, mats, toca(k) { if (k === agora) return; if (acts[agora]) acts[agora].fadeOut(0.12); acts[k].reset().fadeIn(agora ? 0.12 : 0).play(); agora = k; } }; pronto();
-}), 240);
-
-Object.keys(GENTE_ALT).forEach((k, i) => setTimeout(() => leGLB(k, g => { GENTE[k] = assa(g, GENTE_ALT[k], { corre: { de: ['run'] }, para: { de: ['idle'] }, bate: { de: ['attack'], fica: 1 } }, MAXU + 6); GENTE[k].material.color.set('#e6e6e6'); pronto(); }), 300 + i * 40));
+const GENTE = {}, MAXU = 60; // heróis, tropas e aliados
+// um personagem por vez, para a tela de abertura não travar
+const PREPARA = [...CARAS.map((k, i) => () => { HORDA[i] = BONECOS.assa(k, ['anda', 'bate', 'voa'], i < 4 ? 170 : 60); scene.add(HORDA[i].mesh); }),
+  ...['besteiro', 'maga', 'cavaleiro', 'barbaro', 'lanceiro'].map(k => () => { GENTE[k] = BONECOS.assa(k, ['anda', 'bate', 'para'], MAXU + 6); scene.add(GENTE[k].mesh); }),
+  () => { orcA = BONECOS.cria('orc'); orc.add(orcA.g); }, () => { FUNDO.fotografa(); $('carrega').hidden = true; if (aoAbrir) aoAbrir(); }];
+let faltam = PREPARA.length, aoAbrir = null; const prepara = () => { PREPARA[PREPARA.length - faltam](); if (--faltam) setTimeout(() => prepara(), 0); };
+setTimeout(() => prepara(), 30);
 
 // ---------- exército em formação ----------
 // Até 36 soldados aparecem um a um. Acima disso, grupos de 10 (e de 100) viram um soldado maior.
-const FUSAO = [{ v: 100, h: 2.9 }, { v: 10, h: 2 }, { v: 1, h: 1.3 }], MAXU = 60;
+const FUSAO = [{ v: 100, h: 2.9 }, { v: 10, h: 2 }, { v: 1, h: 1.3 }];
 const ux = new Float32Array(MAXU), uz = new Float32Array(MAXU).fill(SZ), px = new Float32Array(MAXU), pz = new Float32Array(MAXU), uh = new Float32Array(MAXU);
 let unid = [], raio = 0.35, estreita = false; const fx = () => estreita ? 0.6 : 1.12, fz = () => estreita ? 1.5 : 0.95; // largura e fundo da formação
 const ug = new Float32Array(MAXU); // brilho de quem acabou de entrar
@@ -233,22 +157,22 @@ function painelTex(t, cor) {
 const livres = [];
 function painel(t, cor) { const m = livres.pop() || new THREE.Mesh(painelG, new THREE.MeshBasicMaterial({ map: painelTex('+1', '#1f8fff'), side: THREE.DoubleSide })); m.material.map = painelTex(t, cor); m.visible = true; m.scale.setScalar(1); scene.add(m); return m; }
 const largaPainel = m => { scene.remove(m); livres.push(m); };
-// obstáculos: tronco gigante, rocha ou barricada
-const CASCA = mat('#8a5a34'), MIOLO = mat('#d9a866'), PEDRA = mat('#8f96a3'), FERRO = mat('#5a4030');
+// obstáculos: tronco gigante, rocha ou barricada. baú: só abre se quebrar a tempo. gaiola: aliado preso.
+const { objeto, cil, cone, torno, caixa } = BONECOS, CASCA = '#a5642f', MIOLO = '#ffd59a', PEDRA = '#a9b1cc', FERRO = '#59607f', OURO = '#ffce3a', DEITA = [0, 0, Math.PI / 2], CHATO = { flat: true };
 const FORMAS = {
-  tronco() { const g = new THREE.Group(), t = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.45, 3.4, 10), CASCA), c = new THREE.Mesh(new THREE.CylinderGeometry(1.02, 1.02, 0.1, 10), MIOLO); t.position.y = 1.7; c.position.y = 3.42; g.add(t, c); for (let i = 0; i < 5; i++) { const r = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.3, 5), CASCA); r.position.set(Math.cos(i * 1.26) * 1.35, 0.4, Math.sin(i * 1.26) * 1.35); g.add(r); } return g; },
-  rocha() { const g = new THREE.Group(); for (const [x, y, z, s] of [[0, 1.2, 0, 1.5], [-0.8, 0.6, 0.6, 0.8], [0.9, 0.7, 0.5, 0.9], [0.2, 2.5, -0.1, 0.9]]) { const r = new THREE.Mesh(new THREE.DodecahedronGeometry(s), PEDRA); r.position.set(x, y, z); r.rotation.set(x, y, z); g.add(r); } return g; },
-  barricada() { const g = new THREE.Group(); for (let i = 0; i < 4; i++) { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 3.2, 8), CASCA); t.rotation.z = Math.PI / 2; t.position.set(0, 0.4 + i * 0.75, 0); g.add(t); } for (let i = 0; i < 5; i++) { const e = new THREE.Mesh(new THREE.ConeGeometry(0.17, 1.1, 5), FERRO); e.rotation.x = Math.PI / 2; e.position.set(-1.2 + i * 0.6, 0.8 + (i % 2) * 1.2, 0.8); g.add(e); } return g; },
+  tronco: () => objeto(poe => { poe(cil(1.15, 1.45, 3.4, 18), CASCA, [0, 1.7, 0]); poe(cil(1.02, 1.02, 0.1, 18), MIOLO, [0, 3.42, 0]); poe(cil(0.55, 0.55, 0.1, 14), '#e8b06a', [0, 3.45, 0], [0, 0, 0], { traco: 0 }); for (let i = 0; i < 5; i++) poe(cone(0.42, 1.3, 9), CASCA, [Math.cos(i * 1.26) * 1.35, 0.4, Math.sin(i * 1.26) * 1.35]); }),
+  rocha: () => objeto(poe => { for (const [x, y, z, s] of [[0, 1.2, 0, 1.5], [-0.8, 0.6, 0.6, 0.8], [0.9, 0.7, 0.5, 0.9], [0.2, 2.5, -0.1, 0.9]]) poe(new THREE.DodecahedronGeometry(s), PEDRA, [x, y, z], [x, y, z], CHATO); }),
+  barricada: () => objeto(poe => { for (let i = 0; i < 4; i++) { poe(cil(0.4, 0.4, 3.2, 14), i % 2 ? '#b8733c' : CASCA, [0, 0.4 + i * 0.75, 0], DEITA); for (const x of [-1.62, 1.62]) poe(cil(0.32, 0.32, 0.04, 14), MIOLO, [x, 0.4 + i * 0.75, 0], DEITA, { traco: 0 }); } for (let i = 0; i < 5; i++) poe(cone(0.17, 1.1, 9), '#dfe8fb', [-1.2 + i * 0.6, 0.8 + (i % 2) * 1.2, 0.8], [Math.PI / 2, 0, 0]); }),
+  bau: () => objeto(poe => { poe(caixa(2.6, 1.4, 1.7, 0.08), CASCA, [0, 0.7, 0]); poe(cil(0.85, 0.85, 2.6, 18), '#b8733c', [0, 1.4, 0], DEITA); for (const x of [-1, 0, 1]) { poe(caixa(0.28, 1.5, 1.85, 0.05), OURO, [x, 0.72, 0]); poe(cil(0.93, 0.93, 0.28, 18), OURO, [x, 1.4, 0], DEITA); } poe(caixa(0.6, 0.6, 0.24, 0.06), '#fff0a8', [0, 1.3, 1]); }),
+  gaiola: () => objeto(poe => { for (const y of [0.12, 3]) poe(caixa(2.6, 0.24, 2, 0.06), FERRO, [0, y, 0]); for (let i = 0; i < 6; i++) for (const z of [-0.9, 0.9]) poe(cil(0.08, 0.08, 2.9, 9), '#c5d0e6', [-1.2 + i * 0.48, 1.55, z]); }),
 };
-// baú: só abre se quebrar a tempo. gaiola: aliado preso.
-FORMAS.bau = () => { const g = new THREE.Group(), o = mat('#e8b23a'), b = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.4, 1.7), CASCA), t = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 2.6, 10, 1, false, 0, Math.PI), CASCA); b.position.y = 0.7; t.rotation.z = Math.PI / 2; t.position.y = 1.4; g.add(b, t); for (const x of [-1, 0, 1]) { const f = new THREE.Mesh(new THREE.BoxGeometry(0.28, 2.3, 1.85), o); f.position.set(x, 1.15, 0); g.add(f); } const f = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.2), mat('#fff0a8')); f.position.set(0, 1.3, 1); g.add(f); return g; };
-FORMAS.gaiola = () => { const g = new THREE.Group(); for (const y of [0.12, 3]) { const p = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.24, 2), FERRO); p.position.y = y; g.add(p); } for (let i = 0; i < 6; i++) for (const z of [-0.9, 0.9]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.9, 6), PEDRA); b.position.set(-1.2 + i * 0.48, 1.55, z); g.add(b); } return g; };
 const RACHA = new THREE.MeshBasicMaterial({ color: '#1a0f08', side: THREE.DoubleSide });
 const moldes = {}; for (const k in FORMAS) { const g = moldes[k] = FORMAS[k](); g.visible = false; const s = new THREE.Mesh(blobG, blobM); s.scale.set(4.2, 1, 3.4); s.position.y = 0.02; g.add(s);
   if (k !== 'gaiola') for (let q = 0; q < 3; q++) { const r = new THREE.Group(); r.name = 'racha' + q; const z = { tronco: 1.36, rocha: 1.75, barricada: 0.5, bau: 1.02 }[k]; let x = -0.7 + q * 0.6, y = 0.5 + (q % 2) * 0.5; for (let i = 0; i < 4; i++) { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.62), RACHA), a = (i % 2 ? 0.7 : -0.6) + q * 0.2; p.position.set(x, y, z); p.rotation.z = a; r.add(p); x -= Math.sin(a) * 0.5; y += Math.cos(a) * 0.48; } r.visible = false; g.add(r); } }
-const canhoes = Array.from({ length: 3 }, () => { const g = new THREE.Group(), t = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.4, 1.5, 10), mat('#3a4050')); t.rotation.x = -Math.PI / 2 + 0.35; t.position.set(0, 0.75, -0.2); g.add(t); for (const x of [-0.5, 0.5]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.16, 12), CASCA); r.rotation.z = Math.PI / 2; r.position.set(x, 0.45, 0.1); g.add(r); } g.visible = false; scene.add(g); return g; });
-const barris = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.42, 0.42, 1.05, 10), mat('#d7263d'), 40), escudosM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.75, 0.75, 1.35, 10, 1, true, -1.1, 2.2), new THREE.MeshBasicMaterial({ color: '#5cc8ff', transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false }), 40);
-for (const m of [barris, escudosM]) { m.frustumCulled = false; m.count = 0; scene.add(m); }
+const canhoes = Array.from({ length: 3 }, () => { const g = objeto(poe => { const a = [-Math.PI / 2 + 0.35, 0, 0]; poe(cil(0.28, 0.4, 1.5, 16), '#3d4468', [0, 0.75, -0.2], a); poe(cil(0.36, 0.36, 0.2, 16), OURO, [0, 0.98, -0.85], a); poe(cil(0.2, 0.2, 0.03, 12), '#120d1f', [0, 1.02, -0.97], a, { traco: 0 }); for (const x of [-0.5, 0.5]) { poe(cil(0.45, 0.45, 0.16, 18), CASCA, [x, 0.45, 0.1], DEITA); poe(cil(0.14, 0.14, 0.22, 10), OURO, [x, 0.45, 0.1], DEITA); } }); g.visible = false; scene.add(g); return g; });
+const barrilG = BONECOS.geo(poe => { poe(torno([[0, -0.52], [0.36, -0.52], [0.45, 0], [0.36, 0.52], [0, 0.52]], 18), '#e8353f'); for (const y of [-0.3, 0.3]) poe(cil(0.44, 0.44, 0.09, 18), '#4a2a35', [0, y, 0]); poe(cil(0.07, 0.07, 0.16, 8), MIOLO, [0, 0.6, 0]); });
+const barris = new THREE.InstancedMesh(barrilG, BONECOS.FIXO.cor, 40), barrisT = new THREE.InstancedMesh(barrilG, BONECOS.FIXO.contorno, 40); barrisT.instanceMatrix = barris.instanceMatrix;
+for (const m of [barris, barrisT]) { m.frustumCulled = false; m.count = 0; scene.add(m); }
 // marca no chão de onde o chefe vai bater
 const marcaC = new THREE.Mesh(new THREE.CircleGeometry(1, 32), new THREE.MeshBasicMaterial({ color: '#ff1f1f', transparent: true, depthWrite: false })), marcaF = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), marcaC.material);
 for (const m of [marcaC, marcaF]) { m.rotation.x = -Math.PI / 2; m.position.y = 0.06; m.visible = false; scene.add(m); }
@@ -269,7 +193,7 @@ function texDoCenario(k, C, nome) {
   g.putImageData(d, 0, 0); const t = TEX[k].clone(); t.image = c; t.needsUpdate = true; return texCen[id] = t;
 }
 function vesteCenario(nome, neblina) {
-  const C = CENARIOS[nome]; scene.fog.near = neblina ? 30 : 55; scene.fog.far = neblina ? 92 : 130; FUNDO.mat.uniforms.lon.value.set(scene.fog.near, scene.fog.far); if (cenario === nome) return; cenario = nome;
+  const C = CENARIOS[nome]; scene.fog.near = neblina ? 30 : 55; scene.fog.far = neblina ? 92 : 130; LONGEF.set(scene.fog.near, scene.fog.far); if (cenario === nome) return; cenario = nome;
   const g = ceuC.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, C.ceu[0]); gr.addColorStop(0.16, C.ceu[1]); gr.addColorStop(0.3, C.ceu[2]); gr.addColorStop(1, C.ceu[2]); g.fillStyle = gr; g.fillRect(0, 0, 4, 256); scene.background.needsUpdate = true;
   NEVOA.set(C.nevoa); scene.fog.color.set(C.nevoa); chao.material.color.set(C.chao); pista.material.color.set(C.pista); for (const k in matasM) matasM[k].material.map = texDoCenario(k, C, nome); const h = texDoCenario('horiz', C, nome); h.wrapS = THREE.MirroredRepeatWrapping; h.repeat.copy(TEX.horiz.repeat); horizonte.material.map = h;
 }
@@ -277,17 +201,11 @@ vesteCenario('campo', false);
 
 
 // ---------- cores do exército ----------
-const roupas = {}, ROUPA = { besteiro: [130, 185, 0.25], maga: [225, 345, 0.15], cavaleiro: [340, 368, 0.5], barbaro: [10, 60, 0.03, 0.27] }; // matizes da roupa em cada modelo, saturação mínima e máxima (a pele de urso é quase cinza)
-function vesteExercito(cor, quem = 'besteiro') { // cor: [matiz, saturação x, brilho x], trocada só na roupa
-  const T = GENTE[quem] || SOLDADO; if (!T) return; const M = T.material, base = T.roupa || (T.roupa = M.map); if (!cor) { M.map = base; return; } const id = quem + cor.join(); if (roupas[id]) { M.map = roupas[id]; return; }
-  const im = base.image, c = document.createElement('canvas'), [de, ate, sat, max = 1] = ROUPA[quem]; c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, c.width, c.height), p = d.data, X = new THREE.Color(), h = {};
-  for (let i = 0; i < p.length; i += 4) { X.setRGB(p[i] / 255, p[i + 1] / 255, p[i + 2] / 255).getHSL(h); let a = h.h * 360; if (a < ate - 360) a += 360; if (h.s < sat || h.s > max || a < de || a > ate) continue; X.setHSL(cor[0] / 360, Math.min(1, (max < 1 ? 0.4 : h.s) * cor[1]), Math.min(0.97, h.l * cor[2])); p[i] = X.r * 255; p[i + 1] = X.g * 255; p[i + 2] = X.b * 255; }
-  g.putImageData(d, 0, 0); const t = base.clone(); t.image = c; t.needsUpdate = true; M.map = roupas[id] = t;
-}
+const vesteExercito = (cor, quem = 'besteiro') => { if (GENTE[quem]) GENTE[quem].veste(cor); }; // cor: [matiz, saturação x, brilho x], trocada só na roupa
 // foto de um boneco, para os cartões
 function fotoDe(M, clipe, giro) {
-  const W = 150, H = 170, rt = new THREE.WebGLRenderTarget(W, H), cena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, W / H, 0.1, 20), pai = M.mesh.parent; cena.add(...luzes(), M.mesh); M.n = 0; M.add(0, 0, 0, 1, clipe, 0.2, giro, 0.03, 0.03, 0.03); M.fim(); cam.position.set(0, 0.85, 2.9); cam.lookAt(0, 0.5, 0);
-  const al = renderer.getClearAlpha(); renderer.setClearColor('#000000', 0); renderer.setRenderTarget(rt); renderer.render(cena, cam); const px = new Uint8Array(W * H * 4); renderer.readRenderTargetPixels(rt, 0, 0, W, H, px); renderer.setRenderTarget(null); renderer.setClearAlpha(al); rt.dispose(); pai.add(M.mesh); M.mesh.count = 0;
+  const { tela } = BONECOS, w0 = tela.x, h0 = tela.y, W = 180, H = 204, rt = new THREE.WebGLRenderTarget(W, H), cena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, W / H, 0.1, 20), pai = M.mesh.parent; cena.add(M.mesh); tela.set(W, H); M.n = 0; M.add(0, 0, 0, 1, clipe, 0.2, giro, 0, 0, 0); M.fim(); cam.position.set(0, 1.05, 3.8); cam.lookAt(0, 0.72, 0);
+  const al = renderer.getClearAlpha(); renderer.setClearColor('#000000', 0); renderer.setRenderTarget(rt); renderer.render(cena, cam); const px = new Uint8Array(W * H * 4); renderer.readRenderTargetPixels(rt, 0, 0, W, H, px); renderer.setRenderTarget(null); renderer.setClearAlpha(al); rt.dispose(); tela.set(w0, h0); pai.add(M.mesh); M.fim();
   const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), d = x.createImageData(W, H); for (let y = 0; y < H; y++) d.data.set(px.subarray((H - 1 - y) * W * 4, (H - y) * W * 4), y * W * 4); x.putImageData(d, 0, 0); return c.toDataURL();
 }
 const raioM = (() => { const s = new THREE.Shape(); [[-0.3, 0], [0.5, 3.4], [-0.1, 3.4], [0.7, 7], [-0.5, 7], [-1, 2.700], [-0.35, 2.700]].forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y)); const m = new THREE.Mesh(new THREE.ShapeGeometry(s), new THREE.MeshBasicMaterial({ color: '#fff27a', transparent: true, side: THREE.DoubleSide, fog: false, depthWrite: false })); m.visible = false; m.renderOrder = 6; scene.add(m); return m; })();
