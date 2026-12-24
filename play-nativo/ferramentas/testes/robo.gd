@@ -2,11 +2,11 @@ extends SceneTree
 var troca := {}
 # Joga sozinho, sem desenhar, para medir o equilíbrio e conferir as regras contra o jogo atual (site/play).
 # Uso: godot --headless --path . -s ferramentas/testes/robo.gd -- partidas dificuldades robos [modo] [heroi]     ex.: 80 0,1,2,3 0,1,2
-# Para experimentar números sem mexer no jogo: vida=0.95 (vida dos monstros) e esp=2,0.3 (força do especial) no fim da linha
+# Para experimentar números sem mexer no jogo, no fim da linha: vida=0.95 (vida dos monstros), esp=2,0.3 (força do especial), novato=1 (antes da primeira vitória), cheia=1 (horda menor)
 #      godot --headless --path . -s ferramentas/testes/robo.gd -- planos      mostra o que sai em cada semente
 const Regras := preload("res://jogo/regras.gd")
 const D := preload("res://jogo/dados.gd")
-const NOTAS := {pontas = 9, maos = 9, dupla = 8, portao = 7, recrutas = 4, perfura = 7, olho = 7, certeiro = 6, emboscada = 6, golpe = 6, larga = 5, reforcos = 7, lama = 4, chefes = 5, elites = 4, negocio = 5, longo = 4, pressa = 8, colosso = 5, vidro = 5, explode = 9, fogo = 9, ricochete = 7, leque = 7, tempestade = 7, chuva = 7, gelo = 6, dourado = 6, furia = 4, fenix = 4, sagrado = 4, destino = 4}
+const NOTAS := {pontas = 9, maos = 9, dupla = 8, portao = 7, recrutas = 4, perfura = 7, olho = 7, certeiro = 6, emboscada = 6, golpe = 6, larga = 5, reforcos = 7, lama = 4, chefes = 5, elites = 4, negocio = 5, longo = 4, pressa = 8, colosso = 5, vidro = 5, explode = 9, fogo = 9, ricochete = 7, leque = 7, tempestade = 7, chuva = 7, gelo = 6, dourado = 6, furia = 4, fenix = 4, sagrado = 4, destino = 4, b_dupla = 8, b_larga = 6, b_veloz = 7, m_area = 6, m_frio = 5, m_eco = 7, a_gemea = 8, a_area = 6, a_brasa = 5, c_dois = 8, c_volta = 7, c_corte = 6}
 
 func _init() -> void:
 	var A: Array = Array(OS.get_cmdline_user_args()); randomize()
@@ -23,12 +23,19 @@ func _init() -> void:
 		var m := func(k: String): var a := R.map(func(r): return r[k]); a.sort(); return a[a.size() / 2]
 		var V := R.filter(func(r): return r.v).size()
 		print(A[4] if A.size() > 4 else "", " ", troca, " dif%s robo%s vitorias %d/%d | onda %s t %ds pts %d tropas %s nivel %s abates %s defesa %s combo %s especial %.1f%% | %.1f s" % [d, h, V, N, m.call("onda"), m.call("tempo"), m.call("pontos"), m.call("tropas"), m.call("nivel"), m.call("abates"), m.call("defesa"), m.call("combo"), m.call("esp"), (Time.get_ticks_msec() - t0) / 1000.0])
+		var F := {}; for x in R: if not x.v: F[x.fim] = F.get(x.fim, 0) + 1
+		print("   derrotas (S: exército caiu, A: defesa zerou; onda; chefe): ", F)
 	quit()
 
+func salvo(g, pega: Callable) -> float: # o lugar seguro mais perto
+	var m := 0.0; var d := 99.0
+	for q in [-4.75, -2.4, 0.0, 2.4, 4.75]: if not pega.call(q) and absf(q - g.squadX) < d: d = absf(q - g.squadX); m = q
+	return m
 func nota(g, c: Dictionary) -> float: return (8 if c.k == "recrutas" and g.onda < 3 else NOTAS.get(c.k, 2)) + c.r * 3 + (3 if g.parceiro(c.k) else 0)
 
 func joga(g, d: int, h: int, modo: String, heroi: String) -> Dictionary: # h: 0 iniciante, 1 regular, 2 bom
-	g.nova_partida(d, -1, modo, heroi)
+	g.nova_partida(d, -1, modo, heroi, troca.has("novato")); g.cheia = float(troca.get("cheia", D.CHEIA))
+	if troca.has("semcartas"): g.rban.append_array(D.CARTAS.keys())
 	if troca.has("vida"): g.dif = g.dif.duplicate(); g.dif.vida = float(troca.vida)
 	if troca.has("esp"): g.forca = {heroi: Vector2(float(troca.esp.get_slice(",", 0)), float(troca.esp.get_slice(",", 1)))}
 	var dt := 1.0 / 30; var prox := 0.0; var reac: float = [0.9, 0.5, 0.25][h]; var erro: float = [0.25, 0.1, 0.02][h]; var folga: float = [7.0, 6.5, 5.0][h]; var vista: float = [1.2, 0.7, 0.35][h]; var atento: float = [0.5, 0.8, 0.97][h]
@@ -65,8 +72,9 @@ func joga(g, d: int, h: int, modo: String, heroi: String) -> Dictionary: # h: 0 
 			if x == lado and x and ruim and h > 0 and g.portoes.size() and not (g.premio and g.premio.solto): x = 2.4 if lado > 0 else -2.4
 			if x == 0 and z > -90 and primeiro >= 0 and g.raio < 2: x = clampf(g.mx[primeiro], -2, 2)
 			if g.dupla.size(): x = -1.6 if randf() < 0.5 else 1.6
-			if av and desvia and g.tempo - avT > vista: x = (0.0 if av.lado else lado if lado else g.LADO) if av.faixa else (av.x - 3.6 if av.x > 0 else av.x + 3.6)
+			if av and desvia and g.tempo - avT > vista: x = salvo(g, func(q): return g.atinge(av, q, g.raio))
+			elif g.brasas.size() and desvia: x = salvo(g, func(q): return g.brasas.any(func(b): return absf(q - b[0]) < b[1] + 0.7))
 			if randf() < erro: x = [-g.LADO, 0, g.LADO].pick_random()
 			g.alvoX = clampf(x, -g.LADO, g.LADO)
 		g.passo(dt)
-	return {v = g.estado == "venceu", onda = g.onda + 1, tempo = g.tempo, pontos = g.pontos, tropas = g.maxTropas, nivel = g.rn, abates = g.abates, defesa = g.defesa, combo = g.maiorCombo, esp = 100.0 * g.dano.get("hab", 0.0) / maxf(1, g.danoTudo)}
+	return {v = g.estado == "venceu", onda = g.onda + 1, tempo = g.tempo, pontos = g.pontos, tropas = g.maxTropas, nivel = g.rn, abates = g.abates, defesa = g.defesa, combo = g.maiorCombo, fim = "%s%d%s" % [g.resumo.motivo.left(1), g.onda + 1, g.ctipo[0] if g.chefe else ""], esp = 100.0 * g.dano.get("hab", 0.0) / maxf(1, g.danoTudo)}

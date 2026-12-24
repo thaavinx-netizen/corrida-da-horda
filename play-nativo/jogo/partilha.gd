@@ -11,7 +11,7 @@ static func imagem(T) -> Image: # T: telas.gd
 		v.add_child(l)
 	esc.call("PLAY", 120, 74, "ffd23f", 24); esc.call("HORDEX", 260, 150, "ffffff", 34)
 	var p := Panel.new(); p.add_theme_stylebox_override("panel", Ui.caixa(Color.WHITE, 50)); p.position = Vector2(80, 700); p.size = Vector2(920, 570); v.add_child(p)
-	esc.call(D.num(R.pontos) + " pontos", 820, 100, "2f7bff"); esc.call("Venci: %s em %s" % [T.nome_modo(), D.relogio(r.tempo)] if R.venceu else "%s, onda %d" % [T.nome_modo(), R.onda], 905, 54, "1d2440")
+	esc.call(D.num(R.pontos) + " pontos", 820, 100, "2f7bff"); esc.call("Venci%s: %s em %s" % [" com " + T.s.nome_de(r.heroi) if T.s.d.nomes.get(r.heroi, "") else "", T.nome_modo(), D.relogio(r.tempo)] if R.venceu else "%s, onda %d" % [T.nome_modo(), R.onda], 905, 46, "1d2440")
 	var y := 960
 	for x in [["Abates", D.num(r.abates)], ["Maior combo", D.num(r.maiorCombo)], ["Melhor poder", R.melhor[0] if R.melhor.size() else "nenhum"], ["Patente", R.patente]]:
 		var c := Ui.pilha([Ui.rotulo(x[0], 46, Ui.CINZA, true, true), Ui.rotulo(x[1], 46, Ui.TINTA, false, false, HORIZONTAL_ALIGNMENT_RIGHT)], 10, true); c.position = Vector2(140, y); c.size = Vector2(800, 70); v.add_child(c); y += 72

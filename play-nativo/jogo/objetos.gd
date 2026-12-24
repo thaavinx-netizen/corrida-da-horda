@@ -21,8 +21,8 @@ static func peca(m: Mesh, mat: Material = null) -> MeshInstance3D:
 	var o := MeshInstance3D.new(); o.mesh = m; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; if mat: o.material_override = mat
 	return o
 
-static func marca(cor: Color, dentro := 0.0) -> MeshInstance3D: # no chão
-	var q := QuadMesh.new(); q.orientation = PlaneMesh.FACE_Y; q.size = Vector2(2, 2); var m := ShaderMaterial.new(); m.shader = load("res://jogo/sombreadores/marca.gdshader"); m.set_shader_parameter("cor", cor); m.set_shader_parameter("dentro", dentro); return peca(q, m)
+static func marca(cor: Color, dentro := 0.0, cima := false) -> MeshInstance3D: # no chão
+	var q := QuadMesh.new(); q.orientation = PlaneMesh.FACE_Y; q.size = Vector2(2, 2); var m := ShaderMaterial.new(); m.shader = load("res://jogo/sombreadores/marca%s.gdshader" % ("_cima" if cima else "")); m.set_shader_parameter("cor", cor); m.set_shader_parameter("dentro", dentro); return peca(q, m)
 
 static func obstaculo(forma: String) -> Node3D: # com três rachaduras escondidas
 	var g := Node3D.new(); g.add_child(peca(malha(forma))); var s := marca(Color(0.11, 0.06, 0.29, 0.3)); s.scale = Vector3(2.1, 1, 1.7); s.position.y = 0.02; g.add_child(s); if forma == "gaiola": return g

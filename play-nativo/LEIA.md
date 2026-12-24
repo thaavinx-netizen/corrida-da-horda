@@ -5,6 +5,9 @@ O jogo refeito em Godot 4.7 (GDScript, renderizador Mobile/Vulkan). Sem WebView 
 - `atualiza.gd`, `inicio.*`: a "casca", que vem no APK. Busca `versao.json` e `jogo-N.pck` na release `play-nativo`, confere o sha256 e carrega o pacote.
 - `jogo/`: tudo que chega sozinho pela atualização. Não use `class_name` nem autoload aqui: o APK antigo não os conhece.
 - `jogo/dados.gd` (equilíbrio), `regras.gd` (a partida, sem desenho), `principal.gd` (laço e desenho), `hud.gd`, `telas.gd`, `salvo.gd` (progresso), `som.gd`, `ranking.gd` (desligado até haver Supabase), `partilha.gd`, `provas.gd` (só no APK de teste do emulador).
+- Só no nativo (em `dados.gd`, juntado ao `jogo.json` em `D.jogo()`): `CARTAS` (3 por herói, mudam o especial; cada nível soma `CARTA_DANO`), `CHEFES` (orc, golem e dragão, sorteados por partida, golpes em `_mira()` e `atinge()`), `FARDAS` (visual da tropa com 40, 100 e 200, sem força).
+- Horda cheia: `CHEIA` multiplica os monstros comuns e divide vida, pontos, barra e perdas de cada um, então a dificuldade não muda. "Menos efeitos" e aparelho lento usam `cheia = 1`.
+- Novato: até a primeira vitória no Normal, a vida dos monstros é `VIDA_NOVATO` e o soco do chefe é menor (`soco()`).
 - Cuidado no GDScript: em `if a: if b: x` numa linha, um `else` na linha de baixo pertence ao `if` de dentro.
 - `versao.json`: suba `casca` quando mudar a engine, o `project.godot`, as permissões ou a própria casca. O app pede para instalar o APK novo.
 - `ferramentas/exporta.cjs`: gera os personagens a partir de `ferramentas/bonecos.js` e as imagens de `site/play`. `ferramentas/exporta_dados.cjs`: objetos, sons e tabelas. `ferramentas/gera.sh N`: gera APK e pacote. `ferramentas/android.sh`: teste no emulador.

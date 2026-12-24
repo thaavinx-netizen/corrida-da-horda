@@ -13,7 +13,7 @@ func _init() -> void:
 	var x = JSON.parse_string(FileAccess.get_file_as_string(ARQ)) if FileAccess.file_exists(ARQ) else null
 	if not x is Dictionary and FileAccess.file_exists(ARQ + ".bak"): x = JSON.parse_string(FileAccess.get_file_as_string(ARQ + ".bak"))
 	d = x if x is Dictionary else {}
-	var base := {rec = [0, 0, 0, 0], venceu = [0, 0, 0, 0], jogos = 0, dif = 0, modo = "partida", gold = 0, tem = ["verde", "fAzul"], usa = {cor = "verde", flecha = "fAzul"}, visto = {}, heroi = "besteiro", aj = {}, mis = {}, conq = [], st = {}, top = [], recInf = 0, dia = {}, meio = {}, id = "", nome = ""}
+	var base := {rec = [0, 0, 0, 0], venceu = [0, 0, 0, 0], jogos = 0, dif = 0, modo = "partida", gold = 0, tem = ["verde", "fAzul"], usa = {cor = "verde", flecha = "fAzul"}, visto = {}, heroi = "besteiro", aj = {}, mis = {}, conq = [], st = {}, top = [], recInf = 0, dia = {}, meio = {}, id = "", nome = "", nomes = {}}
 	for k in base: if not d.has(k) or typeof(d[k]) != typeof(base[k]) and not (d[k] is float and base[k] is int): d[k] = base[k]
 	for k in ["som", "musica", "vibra"]: if not d.aj.has(k): d.aj[k] = true
 	if not d.aj.has("leve"): d.aj.leve = false
@@ -25,6 +25,7 @@ func grava() -> void: # escreve ao lado e troca, para nunca ficar pela metade
 	a.store_string(JSON.stringify(d)); a.close(); if FileAccess.file_exists(ARQ): DirAccess.rename_absolute(ARQ, ARQ + ".bak")
 	DirAccess.rename_absolute(ARQ + ".novo", ARQ)
 
+func nome_de(h: String) -> String: return d.nomes[h] if d.nomes.get(h, "") else D.HEROIS[h].nome if D.HEROIS.has(h) else "" # o que o jogador escolheu, ou o tipo
 func aberta(i: int) -> bool: return i == 0 or d.venceu[i - 1] > 0
 func maior() -> float: return d.rec.max()
 static func sem_dia(dia: String) -> int:

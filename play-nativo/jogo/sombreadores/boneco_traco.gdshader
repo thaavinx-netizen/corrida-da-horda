@@ -13,7 +13,7 @@ void vertex() {
 	// de longe o traço afina, para não virar um borrão preto
 	c.xy += d / max(length(d), 1e-4) * COLOR.a * grossura * clamp(16.0 / c.w, 0.3, 1.0) * 2.0 / VIEWPORT_SIZE * c.w;
 	c.z -= 0.0003 * c.w; // o Godot guarda a profundidade invertida: menor é mais longe
-	if (COLOR.a < 0.01) { c = vec4(2.0, 2.0, 2.0, 1.0); }
+	if (COLOR.a < 0.01 || UV.x > nivel + 0.5) { c = vec4(2.0, 2.0, 2.0, 1.0); }
 	VERTEX = v.xyz; POSITION = c;
 }
 void fragment() { ALBEDO = linear(mix(vec3(0.075, 0.06, 0.12), nevoa, neb)); }

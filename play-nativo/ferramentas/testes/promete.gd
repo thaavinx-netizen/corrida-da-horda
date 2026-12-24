@@ -31,6 +31,7 @@ func media(p: Dictionary, f: Callable, q := 4000) -> float:
 	liga(p); var s := 0.0
 	for i in q: s += f.call()
 	return s / q
+func _explode(h: String): var e = g.Especial.new(); e.tipo = h; e.z0 = -10.0; e.t = 9; return e # já no ponto da explosão
 func _init() -> void:
 	T("Projétil Forte 1", med({pontas = 1}, 0), 1.2); T("Olho de Águia 2", med({olho = 2}, 0), 1.2); T("Olho+Certeiro", med({olho = 5, certeiro = 1}, 0), 1.9); T("Elites", med({elites = 1}, 1), 1.35); T("Chefes", med({chefes = 1}, 2), 1.3); T("Emboscada", med({emboscada = 1}, 0, 1e9), 1.28); T("Golpe Final", med({golpe = 1}, 0, 1e8), 1.28); T("Quebra Tudo", med({negocio = 1}, 3), 1.35); T("Vidro", med({vidro = 1}, 0), 1.6); T("Colosso", med({colosso = 1}, 2), 1.8); T("Gelo dano", med({gelo = 1}, 0, 6e8, 9), 1.5)
 	var base := tiros({}); for h in g.D.HEROIS: T("Mesmo ritmo: " + h, tiros({}, h) / base, 1.0, 0.03)
@@ -39,8 +40,8 @@ func _init() -> void:
 	liga({chuva = 1}); alvo(); g.nt = 0; g.chuvaT = 0; g._poderes_no_tempo(0.01); T("Chuva", g.nt, 24)
 	for l in [1, 2, 3]: liga({tempestade = l}); alvo(); g.raioT = 0; g._poderes_no_tempo(0.001); T("Tempestade %d" % l, g.raioT, 4 - l)
 	T("Vigia", 1 - media({vigia = 2}, func(): g.defesa = 50; g.sagrado = 0; g.perde_defesa(1, 0); return 50 - g.defesa), 0.24)
-	T("Reforços", media({reforcos = 5}, func(): g.n = 50; g.rf = []; g.total = 1; g._bicho(0, -10, 0, 1); g.fere(1, 2); return g.n - 50, 20000), 0.035, 0.2)
-	liga({veterano = 3}); g.ra = 0; g.rn = 50; g.fere(alvo(0, -10, 1), 2); T("Veterano", g.ra, 1.3)
+	T("Reforços", media({reforcos = 5}, func(): g.n = 50; g.rf = []; g.total = 1; g._bicho(0, -10, 0, 1); g.fere(1, 2); return g.n - 50, 20000), 0.025, 0.2)
+	liga({veterano = 3}); g.ra = 0; g.rn = 50; g.fere(alvo(0, -10, 1), 2); T("Veterano", g.ra * g.cheia, 1.3)
 	var q := 0.0; var tt := 0.0
 	for i in 150:
 		liga({dourado = 3}); g.onda = 0; g.tira_laterais(); g.plano.ondas[0].ev = "nada"; g._poe_laterais(g.plano.ondas[0], "nada", 1.0)
@@ -48,14 +49,27 @@ func _init() -> void:
 	T("Portão dourado", q / tt, 0.3)
 	var ch := func(p: Dictionary) -> float: pula(3, 30); vazia(); g.rp = p; g.onda = 2; g.comeca_onda(); return g.mmax[0]
 	T("Destino", ch.call({destino = 1}) / ch.call({}), 0.85); liga({sagrado = 1}); g.sagrado = 0; g.onda = 1; g.comeca_onda(); T("Sagrado", g.sagrado, 8)
+	# cartas dos heróis: quantos saem, tamanho, tempo e dano
+	var esp := func(h: String, p: Dictionary) -> int: liga(p, h); alvo(-2.4, -10); alvo(0, -15); alvo(2.4, -20); g.nt = 0; g.tiroT = -99; g.espT = 0; g.passo(0.001); return g.espec.size()
+	for x in [["besteiro", "b_dupla"], ["maga", "m_eco"], ["artilheira", "a_gemea"], ["cacador", "c_dois"]]: T("especial " + x[0], esp.call(x[0], {}), 1, 0); T(x[1] + " 2", esp.call(x[0], {x[1]: 2}), 3, 0)
+	esp.call("besteiro", {b_veloz = 2}); T("Mola Nova 2", g.espT, 4, 0.01); var f0: float = 0; liga({}); f0 = g._forca_esp(); liga({b_larga = 2, b_dupla = 1}); T("dano das cartas, 3 níveis", g._forca_esp() / f0, 2.5, 0.01)
+	liga({m_frio = 3}, "maga"); var fr := alvo(); g._anda_especial(_explode("maga"), 0); T("Frio Profundo 3", g.mfrio[fr], 5, 0.05); liga({a_brasa = 1}, "artilheira"); fr = alvo(); g._anda_especial(_explode("artilheira"), 0); T("Chão em Brasa", g.mfogo[fr], 3, 0.05)
+	var acerta := func(h: String, p: Dictionary, x: float) -> float: liga(p, h); var i := alvo(x); g._anda_especial(_explode(h), 0); return float(g.mhp[i] < 1e9)
+	for x in [["maga", {}, 2.4, 1], ["maga", {m_area = 3}, 2.4, 1.6], ["artilheira", {}, 2.7, 1], ["artilheira", {a_area = 2}, 2.7, 1.3]]: T("área %s %s dentro" % [x[0], x[1]], acerta.call(x[0], x[1], x[2] * x[3] * 0.97), 1); T("área %s %s fora" % [x[0], x[1]], acerta.call(x[0], x[1], x[2] * x[3] * 1.03), 0)
+	for k in g.D.CARTAS: liga({}, "besteiro"); T("carta %s só para o herói" % k, float(g._opcoes("n").has(k)), float(g.D.CARTAS[k].heroi == "besteiro"))
+	# chefes: cada golpe tem saída, e o novato encara monstros mais fracos
+	for c in g.D.CHEFES:
+		for x in [-4.75, -2.0, 0.0, 2.0, 4.75]: for vez in 20: pula(8, 300); g.ctipo = c; g.squadX = x; g.faixa = -1 if x < -3 else 1 if x > 3 else 0; var a = g._mira(); if not g.atinge(a, x, g.raio) or not [-4.75, -2.4, 0.0, 2.4, 4.75].any(func(y): return not g.atinge(a, y, g.raio)): mal += 1; print("ERRADO golpe sem saída ou que não mira: ", c, " ", x)
+	g.nova_partida(0, 1, "partida", "besteiro", true); T("novato", g.dif.vida, g.D.VIDA_NOVATO); g.nova_partida(1, 1, "partida", "besteiro", true); T("novato só no Normal", g.dif.vida, g.D.DIFS[1].vida)
 	# regras, uma a uma
 	for x in [["escudos", 1], ["corredores", 2], ["bombas", 3], ["bombas", 4]]: pula(5, 50, "besteiro", "", x[0]); T("turma %s tem especiais" % x[0], float(Array(g.lista).any(func(i): return g.mtipo[i] == x[1])), 1)
 	pula(5, 50, "besteiro", "", "bombas"); var b: int = g.barris[0]; var viz := []; for i in g.lista: if i != b and (g.mx[i] - g.mx[b]) ** 2 + (g.mz[i] - g.mz[b]) ** 2 < 2.7 ** 2: viz.append([i, g.mhp[i]])
 	g.fere(b, 99999); T("barril fere em volta", viz.filter(func(a): return g.mhp[a[0]] < a[1]).size(), viz.size(), 0)
-	for des in [false, true]:
-		pula(4, 100); g.lista.clear(); g.mz[0] = -10; g.cmira = 0; g.passo(1 / 60.0); var a: int = g.n; if des: g.alvoX = g.cav.x + 4.5
+	for ct in g.D.CHEFES: for des in [false, true]:
+		pula(4, 100); g.ctipo = ct; g.lista.clear(); g.mz[0] = -10; g.cmira = 0; g.passo(1 / 60.0); var a: int = g.n
+		if des: g.alvoX = [-4.75, -2.4, 0.0, 2.4, 4.75].filter(func(y): return not g.atinge(g.cav, y, g.raio + 0.2))[0]
 		for i in 95: if g.chefe: g.mhp[0] = g.mmax[0]; g.mz[0] = -10; g.passo(1 / 60.0)
-		T("golpe avisado %s" % ("desviado" if des else "acerta"), float(a - g.n > 5), 0 if des else 1)
+		T("golpe avisado %s %s" % [ct, "desviado" if des else "acerta"], float(a - g.n > 5), 0 if des else 1)
 	pula(3, 60); var c = g.portoes.filter(func(p): return p.alvo and p.v > 0)[0]; var v: int = c.v; g.alvoX = c.x; for i in g.lista: g.mz[i] = -80
 	for i in 300: if c.v == v: g.passo(1 / 60.0)
 	T("portão verde cresce com tiro", float(c.v > v), 1)
@@ -70,7 +84,7 @@ func _init() -> void:
 		T("dois prêmios, lado %s" % x, float(g.n > n0) * 10 + float(g.defesa > d0), 10 if x < 0 else 1)
 	pula(8, 900); g.modo = "infinito"; vazia(); g.premio = null
 	for i in 400: if g.onda < 8: g.rf = []; g.passo(1 / 60.0)
-	T("infinito passa da onda 8", g.onda, 8); g.comboN = 250; T("combo", g.mult_combo(), 2); g.n = 50; g.perde_tropas(1); T("combo zera", g.comboN, 0)
+	T("infinito passa da onda 8", g.onda, 8); g.comboN = int(250 * g.cheia); T("combo", g.mult_combo(), 2); g.n = 50; g.perde_tropas(1); T("combo zera", g.comboN, 0)
 	pula(4, 77); g.pontos = 5555; g.rp = {fogo = 1}; var m := {}; for k in g.GUARDA: m[k] = g.get(k)
 	m = JSON.parse_string(JSON.stringify(m)); g.retoma_partida(m); for i in 120: if g.corre: g.passo(1 / 60.0)
 	T("retoma onda, tropas e pontos", g.onda * 1e6 + g.n * 1e4 + g.pontos, 3e6 + 77e4 + 5555, 0); T("retoma poder", g.rp.fogo, 1)

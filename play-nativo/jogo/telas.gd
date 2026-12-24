@@ -71,6 +71,7 @@ func escolha() -> void:
 		var fundo: Color = Color("7a2ff0") if esp else Color("fff0e8") if risco else [Ui.CLARO, Color("e6f0ff"), Color("fff3cf")][o.r]; var borda: Color = Color("d7263d") if banindo else Color("c2410c") if risco else [Color.TRANSPARENT, Ui.AZUL, Color("e89a00")][o.r]
 		var nome := Ui.pilha([Ui.rotulo(P.t, 20, tinta, false, true)], 6, true); if o.r: nome.add_child(Ui.selo(D.RARO[o.r].t, Ui.AZUL if o.r == 1 else Color("b97a00")))
 		if risco: nome.add_child(Ui.selo("Risco", Color("c2410c")))
+		if P.g == "heroi" and not o.r: nome.add_child(Ui.selo("Herói", Color(s.J.cores.heroi)))
 		nome.add_child(Ui.selo("%d/%d" % [l + q, r.teto(o.k)], Ui.TINTA, 14)); var txt: String = P.txt[(q if P.ja else l + q) - 1]
 		var linhas := Ui.pilha([nome, Ui.rotulo(P.d if txt == "" else "%s: %s%s" % [P.d, P.txt[l - 1] + " para " if l and not P.ja else "", txt], 15, fraca, true, true)], 2); linhas.alignment = BoxContainer.ALIGNMENT_CENTER; if c: linhas.add_child(Ui.rotulo("Combina: " + c, 15, Color("9ff3ff") if esp else Color("0b7285"), false, true))
 		var b := Ui.cartao(fundo, borda, func(): _toca(o.k), 9, 12); b[1].add_child(Ui.pilha([Ui.icone(P.ic, Color("4a129e") if esp else Color(s.J.cores[P.g])), linhas], 12, true)); b[1].custom_minimum_size.y = 100; cartas.add_child(b[0])
@@ -102,7 +103,7 @@ func fim() -> void:
 	lista_poderes(L); var novas := Ui.pilha([], 5); for x in R.novas: novas.add_child(Ui.quadro(Color("fff3cf"), Ui.rotulo(x, 15, Ui.OURO, false, true, CENTRO), 10, 10, 4))
 	var rec := Ui.pilha([Ui.rotulo("Novo recorde!" if R.recorde else ("Seu melhor hoje: " if r.modo == "diario" else "Seu recorde: ") + D.num(R.antes), 18, Color("8a5b00")), Ui.moeda("+" + D.num(R.gold), 18)], 10, true); rec.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var bs := GridContainer.new(); bs.columns = 2; bs.add_theme_constant_override("h_separation", 12); bs.add_child(Ui.botao("Compartilhar", Ui.SECO, 18, 48, _compartilha)); bs.add_child(Ui.botao("Início", Ui.SECO, 18, 48, func(): J.inicio()))
-	_janela([titulo("Vitória!" if R.venceu else "Fim da linha" if r.modo == "infinito" else "Fim de jogo"), sub("%s em %s" % [nome_modo(), D.relogio(r.tempo)] if R.venceu else "%s na onda %d%s (%s)" % [R.motivo, R.onda, "" if r.modo == "infinito" else " de 8", nome_modo()]), titulo(D.num(R.pontos), 54, Ui.AZUL), rec, novas if novas.get_child_count() else null, Ui.rolagem(L), Ui.botao("Jogar de novo", Ui.LARANJA, 22, 52, func(): J.joga()), bs].filter(func(x): return x != null))
+	_janela([titulo(("Vitória de %s!" % s.nome_de(r.heroi) if s.d.nomes.get(r.heroi, "") else "Vitória!") if R.venceu else "Fim da linha" if r.modo == "infinito" else "Fim de jogo"), sub("%s em %s" % [nome_modo(), D.relogio(r.tempo)] if R.venceu else "%s na onda %d%s (%s)" % [R.motivo, R.onda, "" if r.modo == "infinito" else " de 8", nome_modo()]), titulo(D.num(R.pontos), 54, Ui.AZUL), rec, novas if novas.get_child_count() else null, Ui.rolagem(L), Ui.botao("Jogar de novo", Ui.LARANJA, 22, 52, func(): J.joga()), bs].filter(func(x): return x != null))
 	if rank.ligado() and r.pontos > 0: rank.envia(s, r)
 func _compartilha() -> void:
 	var im: Image = await Partilha.imagem(self); if not Partilha.manda(im, "Fiz %s pontos no Play Hordex. Consegue mais?" % D.num(r.resumo.pontos)): var t := TextureRect.new(); t.texture = ImageTexture.create_from_image(im); t.expand_mode = TextureRect.EXPAND_FIT_HEIGHT_PROPORTIONAL; t.custom_minimum_size.y = 420; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; fecha_tela(); _janela([titulo("Seu resultado"), t, sub("Não deu para abrir o compartilhamento. Tire um print desta tela."), Ui.botao("Voltar", Ui.SECO, 20, 50, fecha_tela)], true)
@@ -121,7 +122,7 @@ func inicio() -> void:
 	var o := {}
 	if d.modo == "diario":
 		o = s.do_dia(); var feito: float = d.dia.p if d.dia.get("d", "") == D.dia() else 0.0
-		baixo.add_child(Ui.quadro(Color("ffffffeb"), Ui.pilha([Ui.rotulo("%s: %s" % [o.mod.t, o.mod.d.to_lower()], 18, Ui.TINTA, false, true, CENTRO), Ui.rotulo("%s, %s, %s. A mesma partida para todo mundo, até meia-noite.\n%s" % [D.HEROIS[o.heroi].nome, D.DIFS[s.DIF_DIA].nome, o.cen.t, "Seu melhor hoje: " + D.num(feito) if feito else "Você ainda não jogou hoje."], 15, Color("454b63"), true, true, CENTRO)], 2), 14, 12, 8))
+		baixo.add_child(Ui.quadro(Color("ffffffeb"), Ui.pilha([Ui.rotulo("%s: %s" % [o.mod.t, o.mod.d.to_lower()], 18, Ui.TINTA, false, true, CENTRO), Ui.rotulo("%s, %s, %s. A mesma partida para todo mundo, até meia-noite.\n%s" % [s.nome_de(o.heroi), D.DIFS[s.DIF_DIA].nome, o.cen.t, "Seu melhor hoje: " + D.num(feito) if feito else "Você ainda não jogou hoje."], 15, Color("454b63"), true, true, CENTRO)], 2), 14, 12, 8))
 	else:
 		if d.modo == "infinito": baixo.add_child(Ui.quadro(Color("ffffffeb"), Ui.rotulo("Ondas sem fim, cada vez mais fortes.%s" % (" Recorde: " + D.num(d.recInf) if d.recInf else ""), 15, Ui.TINTA, true, true, CENTRO)))
 		var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 8); g.add_theme_constant_override("v_separation", 8); baixo.add_child(g)
@@ -132,8 +133,9 @@ func inicio() -> void:
 	var h: String = o.heroi if o.size() else d.heroi; var hs := Ui.pilha([], 8, true); baixo.add_child(hs); _retrato()
 	for k in D.HEROIS:
 		var b := Ui.cartao(Color("fffbe9") if k == h else Color("ffffffd9"), Ui.LARANJA if k == h else Color.TRANSPARENT, toque(func(): if o.is_empty(): d.heroi = k; s.grava(); inicio()), 2, 0); b[0].disabled = o.size() > 0 and k != h; b[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b[1].add_child(Ui.pilha([foto(k, 78), Ui.rotulo(D.HEROIS[k].nome, 14, Ui.TINTA, false, false, CENTRO)], -2)); hs.add_child(b[0])
-	var H: Dictionary = D.HEROIS[h]; baixo.add_child(Ui.quadro(escuro, Ui.pilha([Ui.rotulo("%s, a cada %d segundos" % [H.hab, H.cada], 16, Color("ffd23f"), false, true, CENTRO), Ui.rotulo(H.d, 15, Color.WHITE, true, true, CENTRO)], -2), 12, 10, 3))
+		b[1].add_child(Ui.pilha([foto(k, 78), Ui.rotulo(s.nome_de(k), 14 if s.nome_de(k).length() < 10 else 12, Ui.TINTA, false, false, CENTRO)], -2)); hs.add_child(b[0])
+	var H: Dictionary = D.HEROIS[h]; var lapis := Ui.botao("Dar nome", Color("ffffff"), 14, 36, toque(func(): _renomeia = h; abre("nome"))); lapis.size_flags_horizontal = Control.SIZE_SHRINK_END; lapis.size_flags_vertical = Control.SIZE_SHRINK_CENTER; lapis.custom_minimum_size.x = 82
+	baixo.add_child(Ui.quadro(escuro, Ui.pilha([Ui.pilha([Ui.rotulo("%s, a cada %d s" % [H.hab, H.cada], 16, Color("ffd23f"), false, true, CENTRO), Ui.rotulo(H.d, 14, Color.WHITE, true, true, CENTRO)], -2), lapis], 6, true), 12, 10, 3))
 	var M: Dictionary = d.meio; if M.size() and M.onda > 0 and M.get("voltas", 0) < 3 and D.HEROIS.has(M.heroi) and (M.modo != "diario" or M.dia == D.dia()): baixo.add_child(Ui.botao("Continuar da onda %d (%s pontos)" % [M.onda + 1, D.num(M.pontos)], Color("2b8a3e"), 18, 46, func(): J.som("botao"); J.continua()))
 	baixo.add_child(Ui.botao("Jogar", Ui.LARANJA, 28, 62, func(): J.som("botao"); J.joga())); var nav := Ui.pilha([], 6, true); baixo.add_child(nav)
 	for x in [["loja", "Loja"], ["missoes", "Missões"], ["album", "Álbum"], ["ranking", "Ranking"], ["ajustes", "Ajustes"]]:
@@ -152,6 +154,14 @@ func _sai_tela() -> void: fecha_tela(); if r.estado == "menu": inicio()
 func abre(k: String) -> void:
 	if qual == k and rolo and is_instance_valid(rolo): _rolado = rolo.scroll_vertical
 	var antes := tela; tela = null; qual = k; var L := Ui.pilha([], 8); var t: String = call("_" + k, L); rolo = Ui.rolagem(L); _janela([titulo(t), rolo, Ui.botao("Voltar", Ui.SECO, 20, 50, toque(_sai_tela))], true); if antes: antes.queue_free()
+	if k == "nome": tela.get_child(0).add_theme_constant_override("margin_bottom", int(raiz.size.y * 0.42)) # deixa lugar para o teclado
+var _renomeia := "besteiro"
+func _nome(L: Control) -> String: # o jogador dá o nome que quiser ao herói
+	var k := _renomeia; var f := foto(k, 130); f.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; L.add_child(f)
+	var e := LineEdit.new(); e.max_length = 12; e.placeholder_text = D.HEROIS[k].nome; e.text = s.d.nomes.get(k, ""); e.alignment = CENTRO; e.custom_minimum_size.y = 52; e.add_theme_font_size_override("font_size", 24); e.add_theme_color_override("font_color", Ui.TINTA); e.add_theme_color_override("font_placeholder_color", Color(Ui.CINZA, 0.6)); e.add_theme_color_override("caret_color", Ui.TINTA)
+	for x in ["normal", "focus"]: e.add_theme_stylebox_override(x, Ui.caixa(Ui.CLARO, 14, 0, Ui.AZUL if x == "focus" else Ui.SECO, 3, 12, 6))
+	e.text_changed.connect(func(t: String): s.d.nomes[k] = t.strip_edges(); s.grava()); e.text_submitted.connect(func(_t): _sai_tela()); L.add_child(e)
+	L.add_child(Ui.rotulo("Até 12 letras. Deixe vazio para voltar a ser %s." % D.HEROIS[k].nome, 14, Ui.CINZA, true, true, CENTRO)); return "Nome do herói"
 func h3(t: String) -> Label: return Ui.rotulo(t, 20)
 func _loja(L: Control) -> String:
 	var d: Dictionary = s.d; var topo := Ui.pilha([Ui.rotulo("Só muda a aparência.", 17, Ui.CINZA, true), Ui.moeda(D.num(d.gold))], 8, true); topo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; L.add_child(topo)
@@ -182,7 +192,7 @@ func _album(L: Control) -> String:
 	for k in C:
 		if v.has("c_" + k): L.add_child(_linha_poder("combo", Color("0b7285"), C[k].t, C[k].d, ""))
 		else: L.add_child(Ui.quadro(Ui.CLARO, Ui.pilha([Ui.icone("combo", cinza, 42), Ui.rotulo("%s + %s" % [P[C[k].a].t if v.has(C[k].a) else "?", P[C[k].b].t if v.has(C[k].b) else "?"], 17, Ui.CINZA, true, true)], 10, true), 14, 10, 6))
-	for g in [["ataque", "Ataque"], ["exercito", "Exército"], ["defesa", "Defesa"], ["sorte", "Sorte"], ["risco", "Risco"], ["especial", "Especiais"]]:
+	for g in [["ataque", "Ataque"], ["exercito", "Exército"], ["defesa", "Defesa"], ["sorte", "Sorte"], ["risco", "Risco"], ["especial", "Especiais"], ["heroi", "Cartas dos heróis"]]:
 		L.add_child(h3(g[1]))
 		for k in P:
 			if P[k].g != g[0]: continue
@@ -192,7 +202,7 @@ func _linha_rank(i: int, nome: String, det: String, p: float) -> Control: return
 func _ranking(L: Control) -> String:
 	var abas := Ui.pilha([], 6, true); L.add_child(abas); for x in [["meus", "Meus"], ["partida", "Geral"], ["diario", "Hoje"], ["infinito", "Infinito"]]: abas.add_child(Ui.botao(x[1], Ui.TINTA if aba == x[0] else Ui.SECO, 16, 42, toque(func(): aba = x[0]; abre("ranking"))))
 	if aba == "meus":
-		for i in s.d.top.size(): var x: Dictionary = s.d.top[i]; L.add_child(_linha_rank(i, "Desafio do dia" if x.m == "diario" else ("Infinito " if x.m == "infinito" else "") + D.DIFS[x.d].nome, "%s, %s, %s/%s" % [D.HEROIS[x.h].nome if D.HEROIS.has(x.h) else "", "onda %d" % x.o if x.o else "vitória", x.t.substr(8), x.t.substr(5, 2)], x.p))
+		for i in s.d.top.size(): var x: Dictionary = s.d.top[i]; L.add_child(_linha_rank(i, "Desafio do dia" if x.m == "diario" else ("Infinito " if x.m == "infinito" else "") + D.DIFS[x.d].nome, "%s, %s, %s/%s" % [s.nome_de(x.h), "onda %d" % x.o if x.o else "vitória", x.t.substr(8), x.t.substr(5, 2)], x.p))
 		if s.d.top.is_empty(): L.add_child(sub("Jogue uma partida para aparecer aqui."))
 	elif not rank.ligado(): L.add_child(sub("O ranking entre jogadores ainda não está ligado. Seus recordes já ficam guardados em Meus."))
 	else:

@@ -24,6 +24,14 @@ func _roda() -> void:
 			"meio": onda(3, 60, "maga", "ouro", "neve", "", "bombas"); anda(150)
 			"cheia": onda(7, 260, "artilheira", "ouro", "deserto", "", "corredores"); r.rp = {fogo = 1, gelo = 3, leque = 2, dupla = 3}; r.aliados = {mago = 1, lanceiro = 1, canhao = 2}; anda(230)
 			"chefe": onda(4, 120, "cacador", "ouro", "vulcao"); r.lista.clear(); J.limpa(); r.mz[0] = -9; r.cmira = 0.5; anda(30)
+			"golem", "dragao", "orc":
+				for q in 2: onda(4, 230, "maga" if c == "dragao" else "besteiro", "ouro", "campo"); r.plano.chefes = [c, c, c]; r.onda = 2; r.corre = 0.01; anda(2); r.lista.clear(); J.limpa(); r.mz[0] = -10; r.alvoX = 0.8; r.cmira = 0.4; anda(50 if q == 0 else 68); await foto(A[0], "%s%d" % [c, q])
+				continue
+			"farda": for n in [30, 60, 130, 260]: onda(5, n, ["besteiro", "maga", "artilheira", "cacador"][[30, 60, 130, 260].find(n)]); anda(40); await foto(A[0], "farda%d" % n)
+			"mil": onda(7, 260, "besteiro"); r.plano.ondas[6].ev = "fartura"; r.nd = 3; r.dif = r.D.DIFS[3]; r.onda = 5; r.corre = 0.01; anda(4); r.alvoX = -4.75; anda(200); print("HORDA ", r.lista.size())
+			"nome": J.s.d.nomes = {besteiro = "Zé da Mira", cacador = "Bumba"}; J.inicio(); await foto(A[0], "menu2"); J.telas._renomeia = "cacador"; J.telas.abre("nome"); await create_timer(0.3).timeout
+			"cartas": onda(2, 20, "maga"); r.rp = {m_area = 1}; r.rf = ["n"]; r.oferece(); r.ro = [{k = "m_area", r = 1}, {k = "m_eco", r = 0}, {k = "m_frio", r = 2}]; J.telas.escolha()
+			"evoluido": onda(5, 100, "artilheira"); r.rp = {a_gemea = 2, a_area = 3, a_brasa = 1}; r.espT = 0.2; anda(130); r.espT = 0; anda(22); await foto(A[0], "ev_art"); onda(5, 100, "besteiro"); r.rp = {b_dupla = 2, b_larga = 2}; anda(130); r.espT = 0; anda(12)
 			"especiais":
 				for h in r.D.HEROIS: onda(3, 60, h); r.espT = 0.2; anda(118); r.espT = 0; anda({besteiro = 18, maga = 9, artilheira = 14, cacador = 17}[h]); await foto(A[0], "esp_" + h)
 				continue

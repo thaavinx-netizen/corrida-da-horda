@@ -23,7 +23,7 @@ static func molde(id: String) -> Dictionary:
 	var vat := ImageTexture.create_from_image(Image.create_from_data(LARG, alto, false, Image.FORMAT_RGBAH, pos))
 	var cm := _material("cor", vat, nor, alto, n)
 	cm.next_pass = _material("traco", vat, liso, alto, n)
-	var r := {perto = _malha(n, cor, perto, cm), longe = _malha(n, cor, longe, cm), clipes = I.clipes, mat = cm, n = n, cor = cor, roupa = roupa, idx = perto, veste = ""}
+	var r := {perto = _malha(n, cor, roupa, perto, cm), longe = _malha(n, cor, roupa, longe, cm), clipes = I.clipes, mat = cm, n = n, cor = cor, roupa = roupa, idx = perto, veste = ""}
 	_molde[id] = r
 	return r
 
@@ -33,7 +33,7 @@ static func veste(id: String, c: Array) -> void:
 	M.veste = str(c); var cor: PackedByteArray = M.cor.duplicate()
 	if c.size():
 		for i in M.n:
-			if not M.roupa[i]: continue
+			if not M.roupa[i] & 1: continue
 			var o: int = i * 4; var x := Color8(cor[o], cor[o + 1], cor[o + 2]); var a := maxf(x.r, maxf(x.g, x.b)); var b := minf(x.r, minf(x.g, x.b)); var l := (a + b) / 2; var s := 0.0 if a == b else (a - b) / (2 - a - b) if l > 0.5 else (a - b) / (a + b)
 			s = minf(1, s * c[1]); l = minf(0.93, l * c[2]); var v := l + s * minf(l, 1 - l); x = Color.from_hsv(c[0] / 360.0, 0.0 if v == 0 else 2 * (1 - l / v), v) # HSL para HSV
 			cor[o] = x.r8; cor[o + 1] = x.g8; cor[o + 2] = x.b8
@@ -41,18 +41,22 @@ static func veste(id: String, c: Array) -> void:
 	for i in M.n: k[i] = Color8(cor[i * 4], cor[i * 4 + 1], cor[i * 4 + 2], cor[i * 4 + 3])
 	A[Mesh.ARRAY_COLOR] = k; M.perto.clear_surfaces(); M.perto.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A); M.perto.surface_set_material(0, M.mat)
 
+# farda do exército: 0 nenhuma, 1 capa, 2 armadura, 3 dourada
+static func farda(id: String, nivel: int) -> void:
+	var m: ShaderMaterial = molde(id).mat; m.set_shader_parameter("nivel", float(nivel)); m.next_pass.set_shader_parameter("nivel", float(nivel))
+
 static func _material(tipo: String, vat: Texture2D, nor: PackedByteArray, alto: int, n: int) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load("res://jogo/sombreadores/boneco_%s.gdshader" % tipo)
 	m.set_shader_parameter("vat", vat); m.set_shader_parameter("vertices", n)
 	m.set_shader_parameter("vat_n", ImageTexture.create_from_image(Image.create_from_data(LARG, alto, false, Image.FORMAT_RGBA8, nor)))
 	return m
 
-static func _malha(n: int, cor: PackedByteArray, idx: PackedInt32Array, mat: Material) -> ArrayMesh:
-	var v := PackedVector3Array(); v.resize(n); var c := PackedColorArray(); c.resize(n)
-	for i in n: c[i] = Color8(cor[i * 4], cor[i * 4 + 1], cor[i * 4 + 2], cor[i * 4 + 3])
+static func _malha(n: int, cor: PackedByteArray, roupa: PackedByteArray, idx: PackedInt32Array, mat: Material) -> ArrayMesh:
+	var v := PackedVector3Array(); v.resize(n); var c := PackedColorArray(); c.resize(n); var u := PackedVector2Array(); u.resize(n)
+	for i in n: c[i] = Color8(cor[i * 4], cor[i * 4 + 1], cor[i * 4 + 2], cor[i * 4 + 3]); u[i] = Vector2(roupa[i] >> 1, 0)
 	for i in range(0, idx.size(), 3): # no Godot a frente da face gira ao contrário
 		var a := idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = a
-	var A := []; A.resize(Mesh.ARRAY_MAX); A[Mesh.ARRAY_VERTEX] = v; A[Mesh.ARRAY_COLOR] = c; A[Mesh.ARRAY_INDEX] = idx
+	var A := []; A.resize(Mesh.ARRAY_MAX); A[Mesh.ARRAY_VERTEX] = v; A[Mesh.ARRAY_COLOR] = c; A[Mesh.ARRAY_TEX_UV] = u; A[Mesh.ARRAY_INDEX] = idx
 	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A); m.surface_set_material(0, mat)
 	return m
 

@@ -4,6 +4,7 @@
 uniform sampler2D vat : filter_nearest, repeat_disable;
 uniform sampler2D vat_n : filter_nearest, repeat_disable; // normais (contorno: normais lisas)
 uniform int vertices;
+uniform float nivel = 0.0; // farda do exército: 1 capa, 2 armadura, 3 dourado e brilho. Peças acima do nível ficam escondidas (UV.x: camada da peça)
 global uniform highp float tempo;
 global uniform vec3 nevoa;
 global uniform vec2 longe;

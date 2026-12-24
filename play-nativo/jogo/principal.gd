@@ -27,8 +27,9 @@ var longe_z := -20.0 # daqui para trás, malha simplificada
 func _ready() -> void:
 	randomize(); get_tree().quit_on_go_back = false; r.v = self
 	cen = Cenario.new(); add_child(cen); cam.keep_aspect = Camera3D.KEEP_HEIGHT; cam.fov = 62; cam.near = 0.5; cam.far = 220; add_child(cam); cam.make_current(); get_viewport().size_changed.connect(_tela); _tela(); _camera()
-	for k in CARAS: perto.append(Personagens.Multidao.new(self, k, false, true, 220)); longe.append(Personagens.Multidao.new(self, k, true, true, 400)); soltos.append(Personagens.Multidao.new(self, k, false, false))
-	orc = Personagens.Multidao.new(self, "orc", false, true, 1); mslot.resize(Regras.MAXM); mslot.fill(-1); mlonge.resize(Regras.MAXM); mbate.resize(Regras.MAXM)
+	for i in CARAS.size(): var k: String = CARAS[i]; perto.append(Personagens.Multidao.new(self, k, false, true, [380, 300, 180, 180, 32, 32, 32, 32][i])); longe.append(Personagens.Multidao.new(self, k, true, true, [760, 560, 300, 300, 32, 32, 32, 32][i])); soltos.append(Personagens.Multidao.new(self, k, false, false))
+	for k in D.CHEFES: chefoes[k] = Personagens.Multidao.new(self, k, false, true, 1)
+	mslot.resize(Regras.MAXM); mslot.fill(-1); mlonge.resize(Regras.MAXM); mbate.resize(Regras.MAXM)
 	_monta_objetos(); _monta_efeitos()
 	som_ = Som.new(); add_child(som_); hud = Hud.new(); add_child(hud); hud.monta(self); telas = Telas.new(); add_child(telas); telas.monta(self); ajusta()
 	await _aquece(); telas.pronto(); print("PLAY pronto em ", Time.get_ticks_msec(), " ms")
@@ -37,8 +38,9 @@ func _ready() -> void:
 func _tela() -> void:
 	var q := get_viewport().get_visible_rect().size; var t := Vector2(get_window().size); RenderingServer.global_shader_parameter_set("grossura", 1.3 * (t.x / 390.0 if q.x < q.y else t.y / 390.0) * get_viewport().scaling_3d_scale)
 
+func _novato() -> bool: return s.d.venceu[0] == 0
 func ajusta() -> void: # "menos efeitos": menos nitidez e malha simplificada mais cedo
-	leve = s.d.aj.leve; longe_z = -9.0 if leve else -20.0; var V := get_viewport(); V.scaling_3d_scale = 0.7 if leve else 1.0; if leve or OS.has_feature("teste"): V.msaa_3d = Viewport.MSAA_DISABLED
+	leve = s.d.aj.leve; r.cheia = 1.0 if leve else D.CHEIA; longe_z = -9.0 if leve else -20.0; var V := get_viewport(); V.scaling_3d_scale = 0.7 if leve else 1.0; if leve or OS.has_feature("teste"): V.msaa_3d = Viewport.MSAA_DISABLED
 	else: V.msaa_3d = Viewport.MSAA_4X
 	som_.ligado = s.d.aj.som; som_.musica_ligada = s.d.aj.musica; _tela()
 
@@ -47,7 +49,7 @@ func _aquece() -> void:
 	for k in D.HEROIS: _tropa(k)
 	_tropa("lanceiro"); var nos := []
 	for q in 3:
-		for M in perto + soltos + tropas.values() + [orc]: M.poe(0, 0, -10, 1, "anda", 0); M.fim()
+		for M in perto + soltos + tropas.values() + chefoes.values(): M.poe(0, 0, -10, 1, "anda", 0); M.fim()
 		for M in longe: M.poe(0, 0, -20, 1, "anda", 0); M.fim()
 		if q == 0:
 			for f in ["tronco", "rocha", "barricada", "bau", "gaiola"]:
@@ -56,7 +58,7 @@ func _aquece() -> void:
 			for t in ["PODER", "LENDÁRIO", "DEFESA", "+0123456789−?", "ARTILHEIRA"]: var p := Objetos.painel(); Objetos.pinta(p, t, "1f8fff"); p.position = Vector3(-3, 1, -9); add_child(p); nos.append(p)
 			for k in ["exP", "exM", "exG", "brilho"]: sfx(k, 0, 1, -8, 2, 0.4)
 			burst(0, 1, -8, Color.WHITE, 5); raio(0, -10)
-		for o in [marcaC, marcaF, canhoes[0]] + aneis: o.visible = true
+		for o in [marcaF, canhoes[0], aura] + marcas + pedras + fogos + aneis: o.visible = true
 		tiros.visible_instance_count = 1; rastros.visible_instance_count = 1; barris.visible_instance_count = 1; _efeitos(0.016, 0)
 		await get_tree().process_frame
 	for o in nos: o.queue_free()
@@ -84,15 +86,16 @@ func acabou() -> void:
 func joga() -> void:
 	r.voltas = 0
 	if s.d.modo == "diario": var o := s.do_dia(); r.nova_partida(s.DIF_DIA, o.s, "diario", o.heroi)
-	else: r.nova_partida(int(s.d.dif), -1, s.d.modo, s.d.heroi)
+	else: r.nova_partida(int(s.d.dif), -1, s.d.modo, s.d.heroi, _novato())
 	_entra()
 func continua() -> void: var m: Dictionary = s.d.meio; m.voltas = int(m.voltas) + 1; s.grava(); r.retoma_partida(m.duplicate(true)); _entra()
 func _entra() -> void:
 	telas.fecha(); get_viewport().disable_3d = false; var C: Dictionary = D.CENARIOS[r.plano.cen]; cen.veste(C, r.plano.mod == "neblina"); veste(r.heroi)
 	for M in perto + longe + soltos: M.mm.mesh.surface_get_material(0).set_shader_parameter("tom", r.dif.luz)
+	nivel = 0; nivelMax = 0; Personagens.farda(r.heroi, 0); golpe = 0
 	mtiro.set_shader_parameter("tex", Cenario.img_tiro(r.heroi)); mtiro.set_shader_parameter("gira", 16.0 if r.heroi == "cacador" else 0.0); hud.comeca(); hud.aviso(r.modif.t, r.modif.d.to_lower(), 2.4); som_.musica(true)
 func veste(h: String) -> void: Personagens.veste(h, s.J.visuais[s.d.usa.cor].cor); corBase = Color(s.J.visuais[s.d.usa.flecha].c)
-func inicio() -> void: r.estado = "menu"; r.limpa_cena(); hud.visible = false; som_.musica(false); get_viewport().disable_3d = true; telas.inicio()
+func inicio() -> void: Personagens.farda(r.heroi, 0); r.estado = "menu"; r.limpa_cena(); hud.visible = false; som_.musica(false); get_viewport().disable_3d = true; telas.inicio()
 func pausa() -> void:
 	if r.estado != "jogo" or r.escolhendo or r.pausado: return
 	r.pausado = true; som_.musica(false); telas.pausa()
@@ -138,15 +141,16 @@ func saiu(i: int) -> void:
 	var outro: int = (longe if mlonge[i] else perto)[r.cara(i)].tira(mslot[i]); if outro >= 0: mslot[outro] = mslot[i]
 	mslot[i] = -1
 func limpa() -> void:
-	for M in perto + longe + soltos + tropas.values() + [orc]: M.n = 0; M.manda()
+	for M in perto + longe + soltos + tropas.values() + chefoes.values(): M.n = 0; M.manda()
 	mslot.fill(-1); fila.clear(); naFila = 0; mortos.clear(); batendo.clear(); for c in caindo: c[0].queue_free()
 	caindo.clear(); if hud: hud.limpa()
 
 func _desenha_horda(dt: float, ws: float) -> void:
+	var corte := longe_z if leve else lerpf(-20, -12, clampf((r.lista.size() - 600) / 700.0, 0, 1)) # com a horda cheia, a malha completa fica só para quem está perto
 	var ate := mini(fila.size(), naFila + 220)
-	while naFila < ate: var i := fila[naFila]; naFila += 1; if r.mhp[i] > 0 and r.mtipo[i] != Regras.BARRIL: _poe(i, r.mz[i] < longe_z, randf())
+	while naFila < ate: var i := fila[naFila]; naFila += 1; if r.mhp[i] > 0 and r.mtipo[i] != Regras.BARRIL: _poe(i, r.mz[i] < corte, randf())
 	for M in longe:
-		for i in M.avanca_ate(r.mz, longe_z): var fase: float = M.buf[mslot[i] * 16 + 12]; saiu(i); _poe(i, false, fase)
+		for i in M.avanca_ate(r.mz, corte): var fase: float = M.buf[mslot[i] * 16 + 12]; saiu(i); _poe(i, false, fase)
 		M.manda()
 	# quem está para encostar no exército arma o golpe
 	var raio: float = r.raio * r.lados(); var za := SZ - raio - 2.4; var agora := PackedInt32Array()
@@ -188,21 +192,39 @@ func voa_morto(i: int, f: float) -> void:
 func bate_morto(i: int) -> void: mortos.append([r.mx[i], 0.0, r.mz[i], 0.0, 0.0, 0.0, 0.35, r.cara(i), 0.0, 0.0, 0.0, true, r.altura(i)])
 
 # ---------- chefe ----------
-var orc
-var marcaC: MeshInstance3D
+var chefoes := {}
+var golpe := 0.0 # fim do movimento de ataque do golem e do dragão
+var marcas := []
+var pedras := []
+var fogos := []
 var marcaF: MeshInstance3D
 var aneis := []
-func _some_marcas() -> void: marcaC.visible = false; marcaF.visible = false; for a in aneis: a.visible = false
-func _desenha_chefe() -> void:
+func _some_marcas() -> void: for a in [marcaF, aura] + marcas + pedras + fogos + aneis: a.visible = false
+func _desenha_chefe(dt: float) -> void:
+	var orc = chefoes[r.ctipo]; golpe -= dt
 	if r.chefe:
-		var h := 3.6 if r.cfinal else 2.6; var vivo: bool = r.mhp[0] > 0; var l := 2.0 if r.mflash[0] > 0 else 16.0 if r.cav or r.mfogo[0] > 0 else 17.0 if r.mfrio[0] > 0 else 0.0
-		if vivo: orc.poe(r.mx[0], 0, r.mz[0], h, "bate" if r.cbate else "anda", fposmod(r.t / 1.1, 1.0) if r.cbate else r.t * (0.33 if r.mfrio[0] > 0 else 0.95), 0, l); hud.rotulo("ch", r.mx[0], h * 1.55, r.mz[0], r.mhp[0], r.mmax[0])
+		var h: float = (3.6 if r.cfinal else 2.6) * D.CHEFES[r.ctipo].h; var arma: bool = r.ctipo != "orc" and r.cav != null; if arma: golpe = 0.4
+		var ataca: bool = r.cbate or golpe > 0; var fase: float = (1 - r.cav.t / r.cav.t0) * 0.42 if arma else 1 - golpe / 0.4 * 0.56 if golpe > 0 else fposmod(r.t / 1.1, 1.0)
+		var vivo: bool = r.mhp[0] > 0; var l := 2.0 if r.mflash[0] > 0 else 16.0 if r.cav or r.mfogo[0] > 0 else 17.0 if r.mfrio[0] > 0 else 0.0
+		if vivo: orc.poe(r.mx[0], 0, r.mz[0], h, "bate" if ataca else "anda", fase if ataca else r.t * (0.33 if r.mfrio[0] > 0 else 0.95), 0, l); hud.rotulo("ch", r.mx[0], h * 1.55, r.mz[0], r.mhp[0], r.mmax[0])
 		else: orc.poe(r.mx[0], (r.cmorre - 0.4) * 4 if r.cmorre < 0.4 else 0.0, r.mz[0], h, "morrer", clampf((1.6 - r.cmorre) / 1.2, 0, 1))
-	orc.fim(); var av = r.cav; marcaC.visible = av != null and not av.faixa; marcaF.visible = av != null and av.faixa
+	orc.fim(); var av = r.cav; var emF: bool = av != null and (av.faixa or av.tipo == "fogo"); marcaF.visible = emF
+	for i in 3: marcas[i].visible = av != null and not emF and i < av.xs.size(); pedras[i].visible = av != null and av.tipo == "pedras" and av.t < 0.55
+	for i in fogos.size():
+		fogos[i].visible = i < r.brasas.size(); if not fogos[i].visible: continue
+		var b: Array = r.brasas[i]; fogos[i].position = Vector3(b[0], 0.055, SZ - 1); fogos[i].scale = Vector3(b[1], 1, 4.5); fogos[i].material_override.set_shader_parameter("cor", Color(1, 0.42, 0.08, minf(0.6, b[2]) * (0.8 + sin(r.t * 22) * 0.2)))
+		if randf() < dt * 22: sfx("exM" if randf() < 0.5 else "exP", b[0] + randf_range(-1, 1) * b[1] * 0.9, 0.5, SZ + randf_range(-4, 3), randf_range(1.0, 1.7), 0.4, 1.5)
 	if av:
-		var k: float = 1 - av.t / av.t0; var c := Color(1, 0.12, 0.12, 0.25 + 0.35 * k + (sin(r.t * 40) * 0.15 if av.t < 0.4 else 0.0)); var o := marcaF if av.faixa else marcaC; o.material_override.set_shader_parameter("cor", c)
-		if av.faixa: o.position = Vector3(av.lado * r.LADO, 0.06, SZ - 1); o.scale = Vector3(1.7 if av.lado else 3.0, 1, 4.5)
-		else: o.position = Vector3(av.x, 0.06, SZ); o.scale = Vector3.ONE * av.r * (0.7 + 0.3 * k)
+		var k: float = 1 - av.t / av.t0; var c := Color(1, 0.12, 0.12, 0.22 + 0.25 * k + (sin(r.t * 40) * 0.15 if av.t < 0.4 else 0.0)); if av.tipo == "fogo": c = Color(1, 0.45, 0.05, c.a)
+		if emF: marcaF.material_override.set_shader_parameter("cor", c)
+		if av.faixa: marcaF.position = Vector3(av.lado * r.LADO, 0.06, SZ - 1); marcaF.scale = Vector3(1.7 if av.lado else 3.0, 1, 4.5)
+		elif emF:
+			marcaF.position = Vector3(av.x, 0.06, SZ - 1); marcaF.scale = Vector3(av.r, 1, 4.5)
+			if av.t < 0.35: for i in 2: var f := randf(); sfx("exM", lerpf(r.mx[0], av.x, f), lerpf(2.6, 0.6, f), lerpf(r.mz[0] + 1.5, SZ - 1, f), randf_range(1.2, 2.2), 0.25)
+		else:
+			for i in av.xs.size():
+				marcas[i].material_override.set_shader_parameter("cor", c); marcas[i].position = Vector3(av.xs[i], 0.06, SZ); marcas[i].scale = Vector3.ONE * av.r * (0.7 + 0.3 * k)
+				if pedras[i].visible: pedras[i].position = Vector3(av.xs[i], av.t * 24, SZ + 0.3); pedras[i].rotation = Vector3(av.t * 5, i, av.t * 3)
 
 # ---------- exército ----------
 var tropas := {}
@@ -210,7 +232,20 @@ var canhoes := []
 func _tropa(k: String): 
 	if not tropas.has(k): tropas[k] = Personagens.Multidao.new(self, k, false, true, 70)
 	return tropas[k]
+var aura: MeshInstance3D
+var nivel := 0
+var nivelMax := 0
+func _farda() -> void: # o visual acompanha o tamanho da tropa, com folga para não ficar piscando no limite
+	var a := nivel
+	while nivel < 3 and r.n >= D.FARDAS[nivel][0]: nivel += 1
+	while nivel > 0 and r.n < D.FARDAS[nivel - 1][0] * 0.75: nivel -= 1
+	if nivel != a: Personagens.farda(r.heroi, nivel)
+	if nivel > a: burst(r.squadX, 1.2, SZ, Color("ffd23f"), 24, 1.2)
+	if nivel > nivelMax: nivelMax = nivel; hud.texto(D.FARDAS[nivel - 1][1], r.squadX, 3.4, SZ, "ffd23f", "g"); som("nivel")
 func _desenha_exercito(ws: float) -> void:
+	if r.estado == "jogo": _farda()
+	aura.visible = nivel == 3 and r.estado == "jogo"
+	if aura.visible: var q: float = r.raio * r.lados() + 0.7 + sin(r.t * 4) * 0.08; aura.position = Vector3(r.squadX, 0.05, SZ); aura.scale = Vector3(q, 1, q * r.fz() / r.fx())
 	var G = _tropa(r.heroi); var anda: bool = ws > 0 or absf(r.alvoX - r.squadX) > 0.25; var furia: bool = r.furiaT > 0; var raio: float = r.raio * r.lados()
 	for i in r.unid.size(): # o primeiro é o herói, maior; as tropas são do tipo dele
 		var h: float = r.uh[i]; var f := i * 0.37; var g := maxf(0, r.ug[i]) * 8; G.poe(r.ux[i], 0, r.uz[i], h if i else h * 1.3, "anda" if anda else "bate", r.t * 1.4 + f if anda else fposmod(r.t * 1.3 + f, 1.0), PI - 0.2, 19.0 if furia and g < 1 else floorf(g))
@@ -246,6 +281,7 @@ func _desenha_especiais() -> void:
 		if not e.no:
 			var F: Array = {besteiro = [Vector2(3.4, 1.1), "ffe14a", 0.0], maga = [Vector2(2.0, 1.0), "8fe9ff", 0.0], artilheira = [Vector2(1.9, 1.3), "5b6390", 0.0], cacador = [Vector2(2.5, 2.5), "ff9a3d", 14.0]}[e.tipo]
 			var m := ShaderMaterial.new(); m.shader = load("res://jogo/sombreadores/tiro.gdshader"); m.set_shader_parameter("tex", Cenario.img_tiro(e.tipo)); var c := Color(F[1]); m.set_shader_parameter("cor", Vector3(c.r, c.g, c.b)); m.set_shader_parameter("gira", F[2]); e.no = Objetos.peca(_placa(F[0].x, F[0].y, Basis(Vector3.RIGHT, -PI / 2 + 0.6) * Basis(Vector3.BACK, PI / 2), Vector3.ZERO), m); add_child(e.no)
+		e.no.visible = e.t >= 0; if e.tipo == "besteiro": e.no.scale.x = 1 + r.pp("b_larga")
 		e.no.position = Vector3(e.x, e.y, e.z); if e.tipo == "maga" or e.tipo == "artilheira": e.no.rotation.y = atan2(-(e.x0 - r.squadX), 25)
 		if e.tipo == "besteiro" and randf() < 0.7: burst(e.x + randf_range(-0.3, 0.3), 0.8, e.z + 1.5, Color("ffe14a"), 1, 0.4)
 func larga_especial(e) -> void: e.no.queue_free(); e.no = null
@@ -298,7 +334,10 @@ func _placa(w: float, h: float, b: Basis, p: Vector3) -> ArrayMesh:
 func _monta_objetos() -> void:
 	barris = _lista(Objetos.malha("barril"), 40); for i in 40: barris.set_instance_color(i, Color.WHITE)
 	for i in 3: var c := Objetos.peca(Objetos.malha("canhao")); c.scale = Vector3.ONE * 0.72; c.visible = false; add_child(c); canhoes.append(c)
-	marcaC = Objetos.marca(Color.RED); marcaF = Objetos.marca(Color.RED, -1); add_child(marcaC); add_child(marcaF); for i in 10: var a := Objetos.marca(Color(1, 0.24, 0.24, 0.85), 0.75); add_child(a); aneis.append(a)
+	marcaF = Objetos.marca(Color.RED, -1, true); aura = Objetos.marca(Color(1, 0.8, 0.2, 0.5), 0.86); add_child(marcaF); add_child(aura)
+	for i in 3: marcas.append(Objetos.marca(Color.RED, 0, true)); add_child(marcas[i]); pedras.append(Objetos.peca(Objetos.malha("rocha"))); pedras[i].scale = Vector3.ONE * 0.42; add_child(pedras[i])
+	for i in 2: fogos.append(Objetos.marca(Color.ORANGE, -1)); add_child(fogos[i])
+	for i in 10: var a := Objetos.marca(Color(1, 0.24, 0.24, 0.85), 0.75); add_child(a); aneis.append(a)
 	_some_marcas(); var P := [[-0.3, 0], [0.5, 3.4], [-0.1, 3.4], [0.7, 7], [-0.5, 7], [-1, 2.7], [-0.35, 2.7]]; var v := PackedVector2Array(); for p in P: v.append(Vector2(p[0], p[1]))
 	var A := []; A.resize(Mesh.ARRAY_MAX); var v3 := PackedVector3Array(); for p in v: v3.append(Vector3(p.x, p.y, 0))
 	A[Mesh.ARRAY_VERTEX] = v3; A[Mesh.ARRAY_INDEX] = Geometry2D.triangulate_polygon(v); var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A); raioM = Objetos.peca(m, _liso(Color(1, 0.95, 0.48, 0.99))); raioM.visible = false; add_child(raioM)
@@ -352,7 +391,7 @@ func quadro(real: float) -> void:
 	desenha(dt); som_.ritmo(r.perigo); if r.estado == "jogo" and r.lento <= 0: r.oferece()
 func desenha(dt: float) -> void:
 	RenderingServer.global_shader_parameter_set("tempo", r.t); var ws: float = r.CORRE if r.corre > 0 and r.estado == "jogo" else 0.0
-	shake = maxf(0, shake - dt * 2.5); _camera(); cen.anda(dt, ws * dt, cam.position); _desenha_exercito(ws); _desenha_horda(dt, ws); _desenha_chefe(); _desenha_laterais(dt, ws); _desenha_tiros(); _desenha_especiais(); _efeitos(dt, ws); hud.segue(dt)
+	shake = maxf(0, shake - dt * 2.5); _camera(); cen.anda(dt, ws * dt, cam.position); _desenha_exercito(ws); _desenha_horda(dt, ws); _desenha_chefe(dt); _desenha_laterais(dt, ws); _desenha_tiros(); _desenha_especiais(); _efeitos(dt, ws); hud.segue(dt)
 
 # Mostra os quadros por segundo e, se o celular não acompanha, baixa a nitidez um degrau por vez.
 var mq := 0
@@ -364,3 +403,4 @@ func _mede(ms: float) -> void:
 	mq += 1; msoma += ms; mpior = maxf(mpior, ms); if msoma < 1500: return
 	var m := msoma / mq; hud.fps.text = "%d quadros/s, pior %d ms" % [roundi(1000 / m), roundi(mpior)]; mq = 0; msoma = 0; mpior = 0; ruins = ruins + 1 if m > 20 else 0; var V := get_viewport()
 	if ruins > 1 and V.scaling_3d_scale > 0.6: ruins = 0; V.scaling_3d_scale -= 0.15; _tela()
+	elif ruins > 2 and r.cheia > 1: ruins = 0; r.cheia = 1.0 # nem assim: a próxima onda vem com menos monstros, mais fortes

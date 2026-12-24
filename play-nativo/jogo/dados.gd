@@ -12,9 +12,9 @@ const CHEFE := [1200.0, 23000.0]
 const RAMPA := [0.0, 0.3, 0.5, 0.65, 0.8, 0.9, 1.0, 1.0]
 const DIFS := [
 	{nome = "Normal", d = "Para aprender", cor = "2b8a3e", vida = 0.98, qtd = 1.0, vel = 1.0, pts = 1.0, luz = Vector3(0, 0, 0)},
-	{nome = "Difícil", d = "Mais forte", cor = "2f7bff", vida = 1.3, qtd = 1.1, vel = 1.05, pts = 1.5, luz = Vector3(0.02, 0.05, 0.2)},
-	{nome = "Pesadelo", d = "Erro custa caro", cor = "7a2ff0", vida = 2.0, qtd = 1.2, vel = 1.1, pts = 2.2, luz = Vector3(0.14, 0.02, 0.26)},
-	{nome = "Inferno", d = "Só os melhores", cor = "d7263d", vida = 2.6, qtd = 1.3, vel = 1.15, pts = 3.0, luz = Vector3(0.32, 0.02, 0.02)},
+	{nome = "Difícil", d = "Mais forte", cor = "2f7bff", vida = 1.12, qtd = 1.1, vel = 1.05, pts = 1.5, luz = Vector3(0.02, 0.05, 0.2)},
+	{nome = "Pesadelo", d = "Erro custa caro", cor = "7a2ff0", vida = 1.7, qtd = 1.2, vel = 1.1, pts = 2.2, luz = Vector3(0.14, 0.02, 0.26)},
+	{nome = "Inferno", d = "Só os melhores", cor = "d7263d", vida = 2.05, qtd = 1.3, vel = 1.15, pts = 3.0, luz = Vector3(0.32, 0.02, 0.02)},
 ]
 const PATENTES := [[0, "Recruta"], [20000, "Bronze"], [70000, "Prata"], [120000, "Ouro"], [180000, "Platina"], [260000, "Diamante"], [360000, "Lenda"]]
 # Aprovado por Gustavo (24/12): tiro básico igual para todos; a diferença é um ataque especial, pequeno, que sai sozinho a cada `cada` segundos.
@@ -25,7 +25,29 @@ const HEROIS := {
 	cacador = {nome = "Caçador", hab = "Bumerangue gigante", d = "Varre a pista na ida e na volta", cada = 7.0, som = "tiro_cavaleiro"},
 }
 # força do especial: vidas de monstro comum da onda + parte do exército
-const ESPECIAL := {besteiro = Vector2(2.0, 0.4), maga = Vector2(1.5, 0.3), artilheira = Vector2(4.0, 1.0), cacador = Vector2(1.5, 0.25)}
+const ESPECIAL := {besteiro = Vector2(1.6, 0.32), maga = Vector2(1.5, 0.3), artilheira = Vector2(5.2, 1.3), cacador = Vector2(1.0, 0.17)}
+# cartas de cada herói, que mudam o ataque especial dele. Cada nível também soma CARTA_DANO de dano ao especial. Só aparecem para quem está jogando com ele.
+const CARTA_DANO := 0.5
+const CARTAS := {
+	b_dupla = {heroi = "besteiro", t = "Flecha Dupla", d = "Flechas gigantes a mais em cada disparo", v = 1, ic = "dupla", txt = ["+1, dano +50%", "+2, dano +100%"]},
+	b_larga = {heroi = "besteiro", t = "Flecha Larga", d = "Largura da flecha gigante", v = 40, ic = "larga", txt = ["+40%, dano +50%", "+80%, dano +100%", "+120%, dano +150%"]},
+	b_veloz = {heroi = "besteiro", t = "Mola Nova", d = "Tempo entre as flechas gigantes", v = 1, ic = "maos", txt = ["−1 s, dano +50%", "−2 s, dano +100%", "−3 s, dano +150%"]},
+	m_area = {heroi = "maga", t = "Gelo Maior", d = "Tamanho da explosão de gelo", v = 20, ic = "gelo", txt = ["+20%, dano +50%", "+40%, dano +100%", "+60%, dano +150%"]},
+	m_frio = {heroi = "maga", t = "Frio Profundo", d = "Tempo que o grupo fica lento", v = 1, ic = "lama", txt = ["+1 s, dano +50%", "+2 s, dano +100%", "+3 s, dano +150%"]},
+	m_eco = {heroi = "maga", t = "Eco de Gelo", d = "Explosões de gelo a mais, em outros grupos", v = 1, ic = "explode", txt = ["+1, dano +50%", "+2, dano +100%"]},
+	a_gemea = {heroi = "artilheira", t = "Bomba Gêmea", d = "Bombas a mais em cada disparo", v = 1, ic = "dupla", txt = ["+1, dano +50%", "+2, dano +100%"]},
+	a_area = {heroi = "artilheira", t = "Pólvora Extra", d = "Tamanho da explosão da bomba", v = 15, ic = "explode", txt = ["+15%, dano +50%", "+30%, dano +100%", "+45%, dano +150%"]},
+	a_brasa = {heroi = "artilheira", t = "Chão em Brasa", d = "Quem sobrevive à bomba pega fogo por 3 s", v = 1, ic = "fogo", txt = ["dano +50%"]},
+	c_dois = {heroi = "cacador", t = "Dois Bumerangues", d = "Bumerangues a mais, vindos do outro lado", v = 1, ic = "dupla", txt = ["+1, dano +50%", "+2, dano +100%"]},
+	c_volta = {heroi = "cacador", t = "Volta Extra", d = "Idas e voltas a mais", v = 1, ic = "ricochete", txt = ["+1, dano +50%", "+2, dano +100%"]},
+	c_corte = {heroi = "cacador", t = "Lâmina Afiada", d = "Dano extra do bumerangue em elites e chefes", v = 60, ic = "elites", txt = ["+60%, dano +50%", "+120%, dano +100%", "+180%, dano +150%"]},
+}
+const CHEFES := {
+	orc = {nome = "Orc chefão", d = "saia da marca vermelha", h = 1.0}, golem = {nome = "Golem de pedra", d = "fuja das pedras que caem", h = 0.95}, dragao = {nome = "Dragão", d = "saia do fogo", h = 1.08},
+}
+const FARDAS := [[40, "Capas!"], [100, "Armaduras!"], [200, "Tropa dourada!"]] # a partir de quantos soldados o visual do exército muda. Não muda a força.
+const CHEIA := 1.5 # a horda tem 1,5 vez mais monstros, cada um com menos vida e valendo menos
+const VIDA_NOVATO := 0.6 # vida dos monstros no Normal até a primeira vitória
 const ALIADOS := {mago = "Mago", lanceiro = "Lanceiro", canhao = "Canhão"}
 const MODIF := {
 	neblina = {t = "Neblina", d = "Você enxerga menos longe", pts = 1.1}, veloz = {t = "Horda veloz", d = "Todos andam 10% mais rápido", pts = 1.2}, gigantes = {t = "Gigantes", d = "Uma elite a mais por onda", pts = 1.2},
@@ -47,7 +69,10 @@ const A_CADA := 4 # a cada 4 níveis, a escolha é entre especiais
 
 static var _j := {}
 static func jogo() -> Dictionary:
-	if _j.is_empty(): _j = JSON.parse_string(FileAccess.get_file_as_string("res://jogo/dados/jogo.json"))
+	if _j.is_empty():
+		_j = JSON.parse_string(FileAccess.get_file_as_string("res://jogo/dados/jogo.json")); _j.cores.heroi = "#b3247a"
+		var R: Dictionary = _j.poderes.reforcos; R.v = 0.5; R.txt = ["+0,5%", "+1%", "+1,5%", "+2%", "+2,5%"] # com a horda maior há mais abates
+		for k in CARTAS: var C: Dictionary = CARTAS[k].duplicate(); C.merge({g = "heroi", ja = false, pede = "", teto = C.txt.size()}); _j.poderes[k] = C
 	return _j
 static func alem(L: Array, o: int, x: float) -> float: return L[o] if o < ONDAS else L[ONDAS - 1] * pow(x, o - ONDAS + 1) # modo infinito: continua crescendo
 static func qtd_de(o: int) -> float: return minf(720, alem(QTD, o, 1.07) + (100 if o >= ONDAS else 0))
@@ -84,9 +109,9 @@ class Sorteador extends RefCounted:
 
 # Tudo que muda o equilíbrio sai de um saco com o mesmo conteúdo em toda partida: só a ordem é sorteada.
 class Plano extends RefCounted:
-	var sorte: Sorteador; var mod: String; var cen: String; var ondas := []
+	var sorte: Sorteador; var mod: String; var cen: String; var ondas := []; var chefes: Array
 	func _init(sem: int) -> void:
-		sorte = Sorteador.new(sem); mod = sorte.mix(MODIF.keys())[0]; cen = sorte.mix(CENARIOS.keys())[0]; garante(0)
+		sorte = Sorteador.new(sem); mod = sorte.mix(MODIF.keys())[0]; cen = sorte.mix(CENARIOS.keys())[0]; chefes = Sorteador.new(sem ^ 0x7c4e).mix(CHEFES.keys()); garante(0)
 	func garante(i: int) -> void: while ondas.size() <= i: _bloco()
 	func _bloco() -> void: # 8 ondas por bloco; no infinito, os blocos se repetem com outra ordem
 		var m := sorte.mix; var ev: Array = m.call(["corrida", "elites", "muralha", "fartura", "tronco"]); var pr: Array = m.call(["poder", "bau", "escudo", "aliado", "tropas", "bau"]); var formas: Array = m.call(["tronco", "rocha", "barricada"])

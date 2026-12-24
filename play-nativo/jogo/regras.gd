@@ -9,7 +9,7 @@ const CORRE := 9.0
 const MAXN := 999
 const MAXT := 700
 const MAXU := 60
-const MAXM := 1400
+const MAXM := 1900
 const FUSAO_V := [100, 10, 1]
 const FUSAO_H := [2.9, 2.0, 1.3]
 const VERM := Color("ff3d5a")
@@ -19,14 +19,14 @@ const BRAN := Color("ffffff")
 const MADE := Color("8a5a34")
 enum { COMUM, ESCUDO, CORRE_, BOMBA, BARRIL }
 enum { A_COMUM, A_ELITE, A_CHEFE, A_OBST }
-enum { NADA, QUEIMA, CONGELA, CONGELA2 }
+enum { NADA, QUEIMA, CONGELA }
 
 class Painel extends RefCounted: # portões e prêmios
 	var x := 0.0; var y := 0.85; var z := 0.0; var v := 0; var tipo := ""; var alvo := false; var teto := 0; var carga := 0.0; var pop := 0.0; var solto := false; var ali := ""; var txt := ""; var cor := ""; var no = null
 class Obstaculo extends RefCounted:
 	var x := 0.0; var z := 0.0; var hp := 0.0; var total := 0.0; var pr: Painel = null; var forma := ""; var treme := 0.0; var prazo := 0.0; var cor := Color.WHITE; var no = null
 class Aviso extends RefCounted: # golpe do chefe, marcado no chão
-	var x := 0.0; var r := 2.0; var faixa := false; var lado := 0; var t := 0.0; var t0 := 0.0
+	var tipo := "marca"; var xs := []; var x := 0.0; var r := 2.0; var faixa := false; var lado := 0; var t := 0.0; var t0 := 0.0
 
 var v = null
 var J := D.jogo()
@@ -37,6 +37,8 @@ var estado := "menu"
 var modo := "partida"
 var dif: Dictionary = D.DIFS[0]
 var nd := 0
+var novato := false # ainda não venceu o Normal: monstros com menos vida
+var cheia := D.CHEIA # vira 1 no "menos efeitos" e em celular que não acompanha
 var heroi := "besteiro"
 var semente := 0
 var plano: D.Plano
@@ -114,6 +116,8 @@ var frenteZ := -99.0 # o monstro mais adiantado que um tiro pode acertar
 # ---------- chefe ----------
 var chefe := false
 var cfinal := false
+var ctipo := "orc"
+var brasas := [] # fogo do dragão que ficou no chão: [x, meia largura, segundos, até o próximo dano]
 var catk := 0.0
 var cmorre := 0.0
 var cmira := 0.0
@@ -133,7 +137,7 @@ func _init() -> void:
 
 static func rnd(a: float, b: float) -> float: return randf_range(a, b)
 static func inteiro(q: float) -> int: return int(q) + (1 if randf() < fmod(q, 1.0) else 0)
-func mult_combo() -> float: return 1 + minf(1, comboN / 250.0)
+func mult_combo() -> float: return 1 + minf(1, comboN / (250.0 * cheia))
 func pontua(q: float) -> void: pontos += q * dif.pts * modif.pts * (1.25 if rp.has("ganancia") else 1.0)
 func som(k: String) -> void: if v: v.som(k)
 func vibra(ms: int) -> void: if v: v.vibra(ms)
@@ -144,8 +148,9 @@ func sfx(k: String, x: float, y: float, z: float, s := 1.0, vida := 0.35, vy := 
 func altura(i: int) -> float: return D.TIPO_H[mk[i]] * (1.9 if melite[i] else 1.0)
 func cara(i: int) -> int: return 7 if melite[i] else mk[i] if mtipo[i] == COMUM else 3 + mtipo[i]
 
-func nova_partida(d: int, sem := -1, m := "partida", h := "besteiro") -> void:
-	nd = d; dif = D.DIFS[d]; modo = m; heroi = h; semente = sem if sem >= 0 else randi(); plano = D.Plano.new(semente); modif = D.MODIF[plano.mod]; limpa_cena(); zera_poderes()
+func nova_partida(d: int, sem := -1, m := "partida", h := "besteiro", nov := false) -> void:
+	novato = nov and d == 0 and m == "partida"; nd = d; dif = D.DIFS[d]; if novato: dif = dif.duplicate(); dif.vida = D.VIDA_NOVATO
+	modo = m; heroi = h; semente = sem if sem >= 0 else randi(); plano = D.Plano.new(semente); modif = D.MODIF[plano.mod]; limpa_cena(); zera_poderes()
 	n = 1; defesa = D.DEFESA; squadX = 0; alvoX = 0; faixa = 0; tiroT = 0; pontos = 0; abates = 0; tempo = 0; maxTropas = 1; sagrado = 0; fenix = false; furiaT = 0; lento = 0; raioT = 1; chuvaT = 4; onda = -1; corre = 0.8; limpaT = 0; ritmo = 1; pausado = false; perigo = 0
 	espT = D.HEROIS[h].cada; especiais = 0; espMortes = 0; danoTudo = 0; comboN = 0; comboT = 0; maiorCombo = 0; perfeitas = 0; chefesMortos = 0; quebrados = 0; portoesPegos = 0; perdeuOnda = false; semPerder = true; dano = {}; aliados = {mago = 0, lanceiro = 0, canhao = 0}; aliT = {mago = 2.0, lanceiro = 1.0, canhao = 3.0}; aliF = {mago = 0.0, lanceiro = 0.0, canhao = 0.0}; estreita = false; retomada = false; resumo = {}
 	uz.fill(SZ); ux.fill(0); uh.fill(0); ug.fill(0)
@@ -153,16 +158,16 @@ func nova_partida(d: int, sem := -1, m := "partida", h := "besteiro") -> void:
 	formacao(); estado = "jogo"
 
 # guarda o começo de cada onda, para continuar se o app fechar
-const GUARDA := ["voltas", "nd", "modo", "heroi", "semente", "onda", "n", "defesa", "pontos", "abates", "tempo", "maxTropas", "fenix", "espMortes", "maiorCombo", "semPerder", "perfeitas", "chefesMortos", "quebrados", "portoesPegos", "dano", "aliados", "estreita", "rn", "ra", "rp", "rf", "ro", "rc", "rban", "rtroca", "rbane"]
+const GUARDA := ["novato", "voltas", "nd", "modo", "heroi", "semente", "onda", "n", "defesa", "pontos", "abates", "tempo", "maxTropas", "fenix", "espMortes", "maiorCombo", "semPerder", "perfeitas", "chefesMortos", "quebrados", "portoesPegos", "dano", "aliados", "estreita", "rn", "ra", "rp", "rf", "ro", "rc", "rban", "rtroca", "rbane"]
 func guarda_partida() -> void:
 	if not v: return
 	var m := {dia = D.dia()}
 	for k in GUARDA: var x = get(k); m[k] = x.duplicate(true) if x is Dictionary or x is Array else x
 	v.guarda(m)
 func retoma_partida(m: Dictionary) -> void:
-	nova_partida(int(m.nd), int(m.semente), m.modo, m.heroi)
+	nova_partida(int(m.nd), int(m.semente), m.modo, m.heroi, m.get("novato", false))
 	for k in GUARDA:
-		if k in ["nd", "modo", "heroi", "semente"] or not m.has(k): continue
+		if k in ["novato", "nd", "modo", "heroi", "semente"] or not m.has(k): continue
 		var a = get(k); var x = m[k] # o arquivo guarda todo número com vírgula: volta para o tipo de cada um
 		if a is int: set(k, int(x))
 		elif a is Array: a.assign(x)
@@ -178,7 +183,7 @@ func solta(p: Painel) -> void:
 func solta_obst(o: Obstaculo) -> void:
 	if o.no: o.no.queue_free(); o.no = null
 func limpa_cena() -> void:
-	lista.clear(); elites.clear(); barris.clear(); atacam.clear(); total = 1; nt = 0; chefe = false; cav = null; mhp[0] = 0; frenteZ = -99; tira_laterais(); _solta_dupla(); grade.fill(-1); largos.clear(); fila.clear()
+	lista.clear(); elites.clear(); barris.clear(); atacam.clear(); total = 1; nt = 0; chefe = false; cav = null; brasas.clear(); mhp[0] = 0; frenteZ = -99; tira_laterais(); _solta_dupla(); grade.fill(-1); largos.clear(); fila.clear()
 	for e in espec: if e.no: v.larga_especial(e)
 	espec.clear(); if v: v.limpa()
 func _solta_dupla() -> void:
@@ -207,8 +212,8 @@ func comeca_onda() -> void:
 	for i in lista: some(i)
 	lista.clear(); elites.clear(); barris.clear(); atacam.clear(); total = 1
 	for i in range(nt - 1, -1, -1): if talvo[i] >= 0: _tira_tiro(i) # tiros do céu miravam a onda passada
-	var qtd := roundi(D.qtd_de(onda) * D.pesa(dif.qtd, onda) * (0.72 if ev == "corrida" else 0.7 if ev == "elites" else 1.15 if ev == "fartura" else 1.0)); var nE := (1 if onda else 0) + (3 if ev == "elites" else 0) + (1 if onda > 4 else 0) + (1 if onda and plano.mod == "gigantes" else 0)
-	var cheio := 0.7 if onda < 1 else 0.88 if onda < 3 else 0.97; var cols := 10 if onda < 1 else 12; var lx := (cols - 1) / 2.0 * 0.5; var fundo := qtd / cols / cheio * 0.56; var z0 := -38.0
+	var qtd := roundi(cheia * D.qtd_de(onda) * D.pesa(dif.qtd, onda) * (0.72 if ev == "corrida" else 0.7 if ev == "elites" else 1.15 if ev == "fartura" else 1.0)); var nE := (1 if onda else 0) + (3 if ev == "elites" else 0) + (1 if onda > 4 else 0) + (1 if onda and plano.mod == "gigantes" else 0)
+	var cheio := 0.7 if onda < 1 else 0.88 if onda < 3 else 0.97; var muita := cheia > 1.2; var cols := (12 if onda < 1 else 15) if muita else 10 if onda < 1 else 12; var pc := 0.39 if muita else 0.5; var pl := 0.46 if muita else 0.56; var lx := (cols - 1) / 2.0 * pc; var fundo := qtd / cols / cheio * pl; var z0 := -38.0
 	var ez := -INF
 	if D.eh_chefe(onda):
 		cfinal = D.eh_final(onda); ez = z0 - (9 if cfinal else 6)
@@ -222,26 +227,26 @@ func comeca_onda() -> void:
 	if onda > 1: for j in 2 + (1 if onda > 4 else 0): els.append([rnd(-2, 2), z0 - 1.5 - fundo * (j + rnd(0, 0.6)) / 3, 0.7, BARRIL, 0, 4.0, 1.0])
 	var feitos := 0; var l := 0; var o := mini(8, onda); var p1 := 0.93 - o * 0.035; var p2 := 0.96 - o * 0.015
 	while feitos < qtd:
-		var chance := cheio * (0.4 + l * 0.2) if l < 3 and ev != "muralha" else cheio; var zl := z0 - l * 0.56; var ali := []
+		var chance := cheio * (0.4 + l * 0.2) if l < 3 and ev != "muralha" else cheio; var zl := z0 - l * pl; var ali := []
 		for e in els: if absf(e[1] - zl) < 1.4: ali.append(e) # só os lugares desta fileira
 		for c in cols:
 			if feitos >= qtd: break
 			if randf() > chance: continue
-			var x := -lx + c * 0.5 + rnd(-0.1, 0.1); var z := zl + rnd(-0.13, 0.13); var livre := true
+			var x := -lx + c * pc + rnd(-0.1, 0.1); var z := zl + rnd(-0.13, 0.13); var livre := true
 			for e in ali: if (e[0] - x) ** 2 + (e[1] - z) ** 2 < e[2]: livre = false; break
 			if not livre: continue
 			var u := randf(); var k := 3 if ev == "muralha" and l < 3 else 0 if u < 0.5 else 1 if u < p1 else 2 if u < p2 or onda < 2 else 3
 			feitos += 1
 			if ez > -INF and x * x + (z - ez) ** 2 <= 4: continue # abre espaço para o chefe
-			_bicho(x, z, k, hp * D.TIPO_V[k])
+			_bicho(x, z, k, hp * D.TIPO_V[k] / cheia)
 		l += 1
 	for e in els:
 		if ez > -INF and e[0] ** 2 + (e[1] - ez) ** 2 <= 4 and e[3] >= 0: continue
 		if e[3] < 0: _bicho(e[0], e[1], 3, roundf(30 * hp), COMUM, 1.0, true)
 		else: _bicho(e[0], e[1], e[4], hp * e[5], e[3], e[6])
 	if D.eh_chefe(onda):
-		var vida := roundf(D.vida_chefe(onda) * fv * (1 - pp("destino"))); chefe = true; mx[0] = 0; mz[0] = ez; mhp[0] = vida; mmax[0] = vida; mflash[0] = 0; mfrio[0] = 0; mdesc[0] = 0; mfogo[0] = 0; mult[0] = 0; catk = 0; cmorre = 0; cmira = 3; cav = null; cbate = false
-		som("chefe"); if v: v.aviso("Chefão!" if cfinal else "Chefe!", "saia da marca vermelha")
+		var vida := roundf(D.vida_chefe(onda) * fv * (1 - pp("destino"))); chefe = true; ctipo = plano.chefes[(onda >> 2) % 3]; brasas.clear(); mx[0] = 0; mz[0] = ez; mhp[0] = vida; mmax[0] = vida; mflash[0] = 0; mfrio[0] = 0; mdesc[0] = 0; mfogo[0] = 0; mult[0] = 0; catk = 0; cmorre = 0; cmira = 3; cav = null; cbate = false
+		som("chefe"); if v: v.aviso(D.CHEFES[ctipo].nome + "!", D.CHEFES[ctipo].d, 2.6)
 	if v: v.nova_horda()
 	_poe_laterais(P, ev, fv); faz_grade()
 
@@ -279,6 +284,7 @@ func perde_tropas(q: int, quis := false) -> int:
 	if q and not quis: perdeuOnda = true; semPerder = false; comboN = 0; som("ai")
 	formacao(); return q
 func perde_defesa(q: int, x: float) -> void:
+	if q <= 0: return
 	if sorte(pp("vigia")): texto("Vigia!", x, 1.6, SZ + 1, "bfe0ff"); return
 	if sagrado > 0: sagrado -= 1; burst(x, 0.8, SZ, AMAR, 6); return
 	defesa = maxi(0, defesa - q); perdeuOnda = true; comboN = 0; if not v: return
@@ -363,7 +369,7 @@ func _queima(i: int) -> void:
 	var a := mfogo[i]; mfogo[i] = 3; mfx[i] = 1; if v and a <= 0: v.tom(i)
 func _congela(i: int, forte: bool, dura := 1.5) -> void:
 	if mdesc[i] > 0: return
-	mfrio[i] = dura; mdesc[i] = 7.5 if forte else 4.0; mfx[i] = 1; if v: v.tom(i)
+	mfrio[i] = dura; mdesc[i] = maxf(dura + 2, 7.5 if forte else 4.0); mfx[i] = 1; if v: v.tom(i)
 func some(i: int) -> void: mhp[i] = 0; if v: v.saiu(i)
 # toda morte de monstro passa por aqui
 func fere(i: int, q: float, fonte := "", pisca := true) -> void:
@@ -376,10 +382,10 @@ func fere(i: int, q: float, fonte := "", pisca := true) -> void:
 	var x := mx[i]; var z := mz[i]; if i and v: v.saiu(i)
 	if mtipo[i] == BARRIL and i: _estoura(i, 2.7, 6, "barril"); quebrados += 1; return
 	abates += 1; if fonte == "hab": espMortes += 1
-	comboN += 1; comboT = 1.2; maiorCombo = maxi(maiorCombo, comboN); sobe_barra(1 + pp("veterano")); var elite := melite[i] and i
+	comboN += 1; comboT = 1.2; maiorCombo = maxi(maiorCombo, comboN); sobe_barra((1 + pp("veterano")) / cheia); var elite := melite[i] and i
 	if elite and rp.has("furia"): furiaT = 6
 	if sorte(pp("reforcos")): ganha_tropas(1); texto("+1", squadX, 2.4, SZ, "bfe0ff")
-	pontua(((3000 if cfinal else 1000) if i == 0 else 150 if elite else 6 + 2 * mini(12, onda)) * mult_combo()); if i == 0: _morre_chefe(); return
+	pontua(((3000 if cfinal else 1000) if i == 0 else 150 if elite else (6 + 2 * mini(12, onda)) / cheia) * mult_combo()); if i == 0: _morre_chefe(); return
 	if v:
 		som("elite" if elite else "abate"); v.voa_morto(i, 1); if randf() < 0.5: burst(x, 0.8, z, BRAN, 2, 0.6)
 		if elite: burst(x, 1.4, z, VERM, 26, 1.4); sfx("exG", x, 1.3, z, 3, 0.5); treme(0.4); vibra(25)
@@ -391,12 +397,12 @@ func _estoura(i: int, r: float, q: float, fonte: String) -> void:
 # explosão que mata pode causar outra: em fila, para uma corrente longa não empilhar chamadas
 var fila := []
 var _na_fila := false
-func area(x: float, z: float, r: float, q: float, menos: int, fonte: String, extra := NADA) -> void:
-	fila.append([x, z, r, q, menos, fonte, extra]); if _na_fila: return
+func area(x: float, z: float, r: float, q: float, menos: int, fonte: String, extra := NADA, dura := 1.5) -> void:
+	fila.append([x, z, r, q, menos, fonte, extra, dura]); if _na_fila: return
 	_na_fila = true; var i := 0
-	while i < fila.size(): var a: Array = fila[i]; i += 1; _area(a[0], a[1], a[2], a[3], a[4], a[5], a[6])
+	while i < fila.size(): var a: Array = fila[i]; i += 1; _area(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7])
 	fila.clear(); _na_fila = false
-func _area(x: float, z: float, r: float, q: float, menos: int, fonte: String, extra: int) -> void:
+func _area(x: float, z: float, r: float, q: float, menos: int, fonte: String, extra: int, dura: float) -> void:
 	var r2 := r * r
 	for a in range(maxi(0, int(z - r + 100)), mini(GZ - 1, int(z + r + 100)) + 1): for b in range(clampi(int(x - r + 4), 0, GX - 1), clampi(int(x + r + 4), 0, GX - 1) + 1):
 		var i := grade[a * GX + b]
@@ -405,9 +411,9 @@ func _area(x: float, z: float, r: float, q: float, menos: int, fonte: String, ex
 				fere(i, q, fonte)
 				if mhp[i] > 0:
 					if extra == QUEIMA: _queima(i)
-					elif extra: _congela(i, melite[i] == 1, 2.0 if extra == CONGELA2 else 1.5)
+					elif extra: _congela(i, melite[i] == 1, dura)
 			i = prox[i]
-	if chefe and mhp[0] > 0 and (mx[0] - x) ** 2 + (mz[0] - z) ** 2 < (r + 1) ** 2: fere(0, q, fonte)
+	if chefe and mhp[0] > 0 and (mx[0] - x) ** 2 + (mz[0] - z) ** 2 < (r + 1) ** 2: fere(0, q * 2 if fonte == "hab" else q, fonte)
 func _morre_chefe() -> void:
 	var x := mx[0]; var z := mz[0]; chefesMortos += 1; lento = 1.6 if cfinal else 0.9; cmorre = 1.6; cav = null
 	if v:
@@ -416,7 +422,7 @@ func _morre_chefe() -> void:
 	if cfinal and modo != "infinito":
 		for i in lista: if mhp[i] > 0:
 			some(i); if mtipo[i] == BARRIL: continue
-			abates += 1; pontua(6); if v: v.voa_morto(i, 1.3)
+			abates += 1; pontua(6 / cheia); if v: v.voa_morto(i, 1.3)
 func _quebra(o: Obstaculo) -> void:
 	quebrados += 1; pontua(100); som("quebra"); vibra(35)
 	if v: burst(o.x, 1.6, o.z, o.cor, 45, 1.5); sfx("exG", o.x, 1.8, o.z, 2.6, 0.5); treme(0.5); v.cai(o)
@@ -532,18 +538,22 @@ func _poderes_no_tempo(dt: float) -> void:
 
 # ---------- ataque especial do herói: sai sozinho ----------
 class Especial extends RefCounted:
-	var tipo := ""; var x := 0.0; var y := 0.0; var z := 0.0; var t := 0.0; var x0 := 0.0; var z0 := 0.0; var volta := false; var ja := {}; var no = null
+	var tipo := ""; var x := 0.0; var y := 0.0; var z := 0.0; var t := 0.0; var x0 := 0.0; var z0 := 0.0; var ida := 0; var ja := {}; var no = null
 var espec: Array[Especial] = []
 var forca := D.ESPECIAL # os testes trocam por outra para comparar
-func _forca_esp() -> float: var e: Vector2 = forca[heroi]; return e.x * hpDano + e.y * n
-func _amontoado() -> Vector2: # o meio do lugar com mais monstros, entre os 14 metros da frente
+func cartas() -> int: # níveis de cartas do herói
+	var q := 0
+	for k in rp: if D.CARTAS.has(k): q += rp[k]
+	return q
+func _forca_esp() -> float: var e: Vector2 = forca[heroi]; return (e.x * hpDano + e.y * n) / cheia * (1 + D.CARTA_DANO * cartas())
+func _amontoado(fora := []) -> Vector2: # o meio do lugar com mais monstros, entre os 14 metros da frente; longe dos pontos de `fora`
 	var melhor := -1; var onde := Vector2.ZERO; var l := int(frenteZ + 100)
 	for a in range(maxi(1, l - 14), mini(GZ - 1, l + 1)): for b in range(1, GX - 1):
 		var q := 0; var s := Vector2.ZERO
 		for c in 3: for d in 3:
 			var i := grade[(a + c - 1) * GX + b + d - 1]
 			while i >= 0:
-				if mhp[i] > 0 and not mpast[i]: var p := 12 if melite[i] else 1; q += p; s += Vector2(mx[i], mz[i]) * p
+				if mhp[i] > 0 and not mpast[i] and not fora.any(func(f): return absf(f.x - mx[i]) + absf(f.y - mz[i]) < 3.4): var p := 12 if melite[i] else 1; q += p; s += Vector2(mx[i], mz[i]) * p
 				i = prox[i]
 		if q > melhor and q > 0: melhor = q; onde = s / q
 	return onde
@@ -552,29 +562,33 @@ func _passo_especial(dt: float) -> void:
 	if espT <= 0 and not corre and n > 0:
 		var a := frente()
 		if a >= 0 and mz[a] > -32:
-			espT = D.HEROIS[heroi].cada; especiais += 1; var e := Especial.new(); e.tipo = heroi; e.x = mx[a]; e.y = 0.9; e.z = SZ - raio
-			if heroi == "maga" or heroi == "artilheira": var m := _amontoado() if a else Vector2(mx[0], mz[0]); e.x0 = m.x; e.z0 = m.y; e.x = squadX
-			if heroi == "cacador": e.x = -MEIO - 0.6 if randf() < 0.5 else MEIO + 0.6; e.x0 = e.x; e.z0 = mz[a] - 0.6; e.z = e.z0
-			espec.append(e); som("hab")
+			espT = D.HEROIS[heroi].cada - pw("b_veloz"); especiais += 1; var fora := []; som("hab")
+			for i in 1 + int(pw({besteiro = "b_dupla", maga = "m_eco", artilheira = "a_gemea", cacador = "c_dois"}[heroi])):
+				var e := Especial.new(); e.tipo = heroi; e.x = clampf(mx[a] + [0.0, 1.7, -1.7][i], -2.6, 2.6); e.y = 0.9; e.z = SZ - raio
+				if heroi == "maga" or heroi == "artilheira":
+					var m := _amontoado(fora) if a or i else Vector2(mx[0], mz[0]); if m == Vector2.ZERO: break
+					fora.append(m); e.x0 = m.x; e.z0 = m.y; e.x = squadX; e.t = -0.18 * i
+				if heroi == "cacador": e.x = (MEIO + 0.6) * (1 if (especiais + i) % 2 else -1); e.x0 = e.x; e.z0 = mz[a] - 0.6 - 1.5 * i; e.z = e.z0
+				espec.append(e)
 	var j := 0
 	while j < espec.size():
 		var e := espec[j]; e.t += dt; if not _anda_especial(e, dt): j += 1; continue
 		espec.remove_at(j); if e.no: v.larga_especial(e)
 func _anda_especial(e: Especial, dt: float) -> bool: # devolve true quando acaba
 	match e.tipo:
-		"besteiro": e.z -= 30 * dt; _raspa(e, 0.6, 30 * dt * 0.5 + 0.4); return e.z < -48
+		"besteiro": e.z -= 30 * dt; _raspa(e, 0.6 * (1 + pp("b_larga")), 30 * dt * 0.5 + 0.4); return e.z < -48
 		"cacador": # vai até o outro lado e volta mais ao fundo
-			var k := e.t / 0.75; if k >= 1 and not e.volta: e.volta = true; e.ja.clear()
-			e.x = lerpf(e.x0, -e.x0, k if k < 1 else 2 - k); e.z = e.z0 - (0.0 if k < 1 else minf(1, (k - 1) * 4) * 2.2); _raspa(e, 9.0 * dt + 0.5, 1.15); return k >= 2
+			var k := e.t / 0.75; var q := int(k); if q != e.ida: e.ida = q; e.ja.clear()
+			var f := k - q; e.x = lerpf(e.x0, -e.x0, 1 - f if q % 2 else f); var fundo := 2.2 if q % 2 else 0.0; e.z = e.z0 - (fundo if q == 0 else lerpf(2.2 - fundo, fundo, minf(1, f * 4))); _raspa(e, 9.0 * dt + 0.5, 1.15); return k >= 2 + 2 * pw("c_volta")
 		_: # voa em arco até o amontoado
-			var k := e.t / (0.45 if e.tipo == "maga" else 0.8); if k < 1: e.x = lerpf(squadX, e.x0, k); e.z = lerpf(SZ - raio, e.z0 + 2 * (1 - k), k); e.y = 1 + sin(k * PI) * (2.0 if e.tipo == "maga" else 5.0); return false
-			var gelo := e.tipo == "maga"; var r := 2.4 if gelo else 2.7; sfx("exM" if gelo else "exG", e.x0, 1, e.z0, r * 1.9, 0.5, 0, 0.6); burst(e.x0, 1, e.z0, Color("8fe9ff") if gelo else AMAR, 26, 1.4); som("magia" if gelo else "explode"); if not gelo: treme(0.35); vibra(25)
-			area(e.x0, e.z0, r, _forca_esp(), -1, "hab", CONGELA2 if gelo else NADA); return true
+			var k := maxf(0, e.t) / (0.45 if e.tipo == "maga" else 0.8); if k < 1: e.x = lerpf(squadX, e.x0, k); e.z = lerpf(SZ - raio, e.z0 + 2 * (1 - k), k); e.y = 1 + sin(k * PI) * (2.0 if e.tipo == "maga" else 5.0); return false
+			var gelo := e.tipo == "maga"; var r := 2.4 * (1 + pp("m_area")) if gelo else 2.7 * (1 + pp("a_area")); sfx("exM" if gelo else "exG", e.x0, 1, e.z0, r * 1.9, 0.5, 0, 0.6); burst(e.x0, 1, e.z0, Color("8fe9ff") if gelo else AMAR, 26, 1.4); som("magia" if gelo else "explode"); if not gelo: treme(0.35); vibra(25)
+			area(e.x0, e.z0, r, _forca_esp(), -1, "hab", CONGELA if gelo else QUEIMA if rp.has("a_brasa") else NADA, 2 + pw("m_frio")); return true
 	return true
 func _raspa(e: Especial, dx: float, dz: float) -> void: # fere uma vez quem está no caminho
 	var q := _forca_esp()
-	for i in lista: if mhp[i] > 0 and not mpast[i] and absf(mz[i] - e.z) < dz and absf(mx[i] - e.x) < dx and not e.ja.has(i): e.ja[i] = 1; fere(i, q, "hab")
-	if chefe and mhp[0] > 0 and absf(mz[0] - e.z) < dz + 0.6 and absf(mx[0] - e.x) < dx + 1 and not e.ja.has(0): e.ja[0] = 1; fere(0, q * 2, "hab")
+	for i in lista: if mhp[i] > 0 and not mpast[i] and absf(mz[i] - e.z) < dz and absf(mx[i] - e.x) < dx and not e.ja.has(i): e.ja[i] = 1; fere(i, q * (1 + pp("c_corte")) if melite[i] else q, "hab")
+	if chefe and mhp[0] > 0 and absf(mz[0] - e.z) < dz + 0.6 and absf(mx[0] - e.x) < dx + 1 and not e.ja.has(0): e.ja[0] = 1; fere(0, q * 2 * (1 + pp("c_corte")), "hab")
 
 # ---------- um passo do jogo ----------
 func passo(dt: float) -> void:
@@ -630,7 +644,7 @@ func passo(dt: float) -> void:
 			if not past:
 				if n > 0 and z > zc and z < SZ + 1.5 and x > x0 and x < x1: _encosta(i); continue
 				if z > SZ + 0.8:
-					mpast[i] = 1; past = 1; if mtipo[i] != BARRIL: perde_defesa(4 if melite[i] else 1, x)
+					mpast[i] = 1; past = 1; if mtipo[i] != BARRIL: perde_defesa(4 if melite[i] else inteiro(1 / cheia) if mtipo[i] == COMUM else 1, x)
 				elif mtipo[i] != BARRIL: atacam.append(i)
 			if z > 11: some(i); continue
 		if not past:
@@ -651,7 +665,7 @@ func passo(dt: float) -> void:
 	elif defesa <= 0: termina(false, "A horda passou")
 func _encosta(i: int) -> void: # monstro bate no exército e morre
 	some(i); var tipo := mtipo[i]; var el := melite[i] == 1; var x := mx[i]; var z := mz[i]
-	var q := inteiro((6 + 2 * mini(12, onda)) * (1 - pp("pesado")) * (0.75 if aliados.lanceiro else 1.0)) if el else 4 if tipo == BOMBA or tipo == BARRIL else 3 if tipo == ESCUDO else 0 if sorte(pp("armadura")) else 1
+	var q := inteiro((6 + 2 * mini(12, onda)) * (1 - pp("pesado")) * (0.75 if aliados.lanceiro else 1.0)) if el else 4 if tipo == BOMBA or tipo == BARRIL else 3 if tipo == ESCUDO else 0 if sorte(pp("armadura")) else inteiro(1 / cheia) if tipo == COMUM else 1
 	if q and sagrado > 0: sagrado -= 1; q = 0; burst(x, 0.8, z, AMAR, 5)
 	q = perde_tropas(q); if not v: return
 	if tipo == BARRIL or tipo == BOMBA: sfx("exG", x, 1, z, 3, 0.4)
@@ -670,7 +684,30 @@ func _fecha_onda() -> void:
 	if not v: return
 	var o := onda + 2; var av := []; for s in [D.EVENTOS[P.ev][1], D.TURMAS.get(P.turma, "")]: if s: av.append(s)
 	v.aviso("Onda %d%s" % [o, (": chefão" if D.eh_final(o - 1) else ": chefe") if D.eh_chefe(o - 1) else ""], "escolha um lado: você só leva um prêmio" if d.size() else ", ".join(av), corre, "" if perdeuOnda else "Onda perfeita!")
+func soco() -> float: return 0.4 if novato else 1.0 # força dos golpes do chefe
+# o golpe avisado pega quem está em x?
+func atinge(a: Aviso, x: float, r: float) -> bool:
+	if a.faixa: return (-1 if x < -MEIO else 1 if x > MEIO else 0) == a.lado
+	var g := minf(r, 1.4) * 0.5; return a.xs.any(func(q): return absf(x - q) < a.r + g)
+func _mira() -> Aviso: # cada chefe tem o seu golpe
+	var a := Aviso.new(); a.t0 = 1.35 if cfinal else 1.5; a.x = squadX
+	match ctipo:
+		"golem": # três pedras lado a lado, com uma saída
+			a.tipo = "pedras"; a.r = 0.95; var s := -1.0 if squadX > 0 else 1.0; if absf(squadX) < 1.2 and randf() < 0.5: s = -s
+			a.xs = [squadX, squadX + s * 2.5, squadX - s * 2.5 if cfinal else squadX + s * 4.8]
+		"dragao": a.tipo = "fogo"; a.r = 1.5; a.x = faixa * LADO if faixa else 1.5 if squadX > 0 else -1.5; a.xs = [a.x] # metade da pista; o fogo fica no chão
+		_:
+			a.xs = [squadX]; if cfinal and randf() < 0.45: a.faixa = true; a.lado = faixa; a.x = faixa * LADO
+	return a
+func _passo_brasas(dt: float, r: float) -> void:
+	for b in brasas:
+		b[2] -= dt; b[3] -= dt
+		if b[3] <= 0:
+			b[3] = 0.5
+			if absf(squadX - b[0]) < b[1] + minf(r, 1.4) * 0.5 and n > 0: var q := perde_tropas(inteiro(soco() * (1 + n * 0.03) * (1 - pp("pesado")))); if q: texto("-%d" % q, squadX, 2.4, SZ, "ffb26b")
+	if brasas.size() and brasas[0][2] <= 0: brasas.pop_front()
 func _passo_chefe(dt: float, vel: float, queima: float, r: float, ws: float) -> void:
+	if brasas.size(): _passo_brasas(dt, r)
 	if not chefe: return
 	if mhp[0] <= 0:
 		mz[0] += ws * dt; if cmorre <= 0: return
@@ -686,14 +723,14 @@ func _passo_chefe(dt: float, vel: float, queima: float, r: float, ws: float) -> 
 	if cav:
 		cav.t -= dt
 		if cav.t <= 0:
-			var a := cav; cav = null; cmira = 4.0 if cfinal else 5.5; var pegou := faixa == a.lado if a.faixa else absf(squadX - a.x) < a.r + minf(r, 1.4) * 0.5
-			if v: for i in 4: sfx("exG", a.x + rnd(-1.5, 1.5), 1, SZ + rnd(-1.5, 1.5), 3, 0.45)
+			var a := cav; cav = null; cmira = 4.0 if cfinal else 5.5; var pegou := atinge(a, squadX, r); if a.tipo == "fogo": brasas.append([a.x, a.r, 2.4, 0.5])
+			if v: for i in 4: var ax: float = a.xs[i % a.xs.size()] if a.xs.size() else a.x; sfx("exG", ax + (0.0 if a.tipo == "pedras" and i < 3 else rnd(-1.5, 1.5)), 1, SZ + rnd(-1.5, 1.5) * (0.3 if a.tipo == "pedras" else 1.0), 3, 0.45)
 			treme(0.8); vibra(70); som("explode")
-			if pegou: var q := perde_tropas(inteiro((4 + n * 0.16) * (1 - pp("pesado")))); texto("-%d" % q, squadX, 2.6, SZ, "ff5c74", "g")
+			if pegou: var q := perde_tropas(inteiro(soco() * (4 + n * (0.1 if a.tipo == "fogo" else 0.16)) * (1 - pp("pesado")))); texto("-%d" % q, squadX, 2.6, SZ, "ff5c74", "g")
 			else: texto("Desviou!", squadX, 2.6, SZ, "8dffb8")
 	elif mz[0] > -34:
 		cmira -= dt
-		if cmira <= 0: var todo := cfinal and randf() < 0.45; cav = Aviso.new(); cav.x = faixa * LADO if todo else squadX; cav.faixa = todo; cav.lado = faixa; cav.t0 = 1.35 if cfinal else 1.5; cav.t = cav.t0; som("alerta")
+		if cmira <= 0: cav = _mira(); cav.t = cav.t0; som("alerta")
 	if mfrio[0] > 0: return
 	var para := SZ - (0.6 if faixa else r) - 1.4
 	if mz[0] < para: mz[0] = minf(para, mz[0] + vel * 0.95 * dt); cbate = false
@@ -702,7 +739,7 @@ func _passo_chefe(dt: float, vel: float, queima: float, r: float, ws: float) -> 
 		if catk <= 0:
 			catk = 0.5
 			if faixa: perde_defesa(3 if cfinal else 2, mx[0])
-			else: var q := perde_tropas(inteiro((9 if cfinal else 5) * (1 - pp("pesado")))); if v: burst(squadX, 0.6, SZ - r, AZUL, 10); v.shake = 0.5; if q: texto("-%d" % q, squadX, 2.4, SZ, "ffb0b8")
+			else: var q := perde_tropas(inteiro(soco() * (9 if cfinal else 5) * (1 - pp("pesado")))); if v: burst(squadX, 0.6, SZ - r, AZUL, 10); v.shake = 0.5; if q: texto("-%d" % q, squadX, 2.4, SZ, "ffb0b8")
 	mx[0] += (clampf(squadX, -1.2, 1.2) - mx[0]) * minf(1, dt * 1.2)
 func pega_portao(p: Painel) -> void:
 	var q := p.v; portoesPegos += 1
@@ -776,7 +813,7 @@ func _opcoes(tipo: String, fora := []) -> Array:
 	var L := []
 	for k in PODERES:
 		var P: Dictionary = PODERES[k]
-		if (P.g == "especial") == (tipo == "e") and rp.get(k, 0) < teto(k) and not rban.has(k) and not fora.has(k) and (P.pede == "" or rp.has(P.pede)) and not (P.g == "risco" and (tipo == "l" or randf() < 0.55)): L.append(k)
+		if (P.g == "especial") == (tipo == "e") and (P.g != "heroi" or P.heroi == heroi) and rp.get(k, 0) < teto(k) and not rban.has(k) and not fora.has(k) and (P.pede == "" or rp.has(P.pede)) and not (P.g == "risco" and (tipo == "l" or randf() < 0.55)): L.append(k)
 	return L
 func _tira(L: Array, tipo: String): # uma opção, ou null
 	if L.is_empty(): return null
@@ -785,7 +822,8 @@ func _tira(L: Array, tipo: String): # uma opção, ou null
 	return {k = k, r = mini(r, teto(k) - rp.get(k, 0) - 1)}
 func _tres(tipo: String, fora := []) -> Array:
 	var L := _opcoes(tipo, fora); var o := []
-	for i in 3: var x = _tira(L, tipo); if x: o.append(x)
+	var H := L.filter(func(k): return PODERES[k].g == "heroi"); if H.size() and randf() < 0.35: var x = _tira(H, tipo); o.append(x); L.erase(x.k) # as cartas do herói aparecem mais
+	while o.size() < 3 and L.size(): o.append(_tira(L, tipo))
 	return o
 func oferece() -> void:
 	if escolhendo: return

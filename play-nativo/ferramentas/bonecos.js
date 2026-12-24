@@ -84,7 +84,7 @@ function placa(pontos, esp) { // recorte plano com espessura (lâminas, orelhas)
 
 // ---------- montador: junta tudo em uma malha ----------
 class Malha {
-  constructor(ossos) { this.o = ossos || { raiz: { i: 0, p: V(0, 0, 0) } }; this.a = { position: [], normal: [], liso: [], cor: [], traco: [], roupa: [], skinIndex: [], skinWeight: [] }; this.n = 0; this.idx = []; }
+  constructor(ossos) { this.o = ossos || { raiz: { i: 0, p: V(0, 0, 0) } }; this.a = { position: [], normal: [], liso: [], cor: [], traco: [], roupa: [], camada: [], skinIndex: [], skinWeight: [] }; this.n = 0; this.idx = []; }
   poe(g, cor, osso = 'raiz', pos = [0, 0, 0], rot = [0, 0, 0], op = {}) {
     const b = this.o[osso], m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...rot));
     m.setPosition(b.p.x + pos[0], b.p.y + pos[1], b.p.z + pos[2]); g.applyMatrix4(m);
@@ -97,7 +97,7 @@ class Malha {
     for (let k = 0; k < p.count; k++) {
       const s = soma[chave(k)], l = s.length() || 1, w = peso(p.getX(k), p.getY(k), p.getZ(k));
       A.position.push(p.getX(k), p.getY(k), p.getZ(k)); A.normal.push(n.getX(k), n.getY(k), n.getZ(k)); A.liso.push(s.x / l, s.y / l, s.z / l);
-      A.cor.push(c.r, c.g, c.b); A.traco.push(op.traco ?? 1); A.roupa.push(this.R && this.R.includes(cor) ? 1 : 0); A.skinIndex.push(w[0], w[1], 0, 0); A.skinWeight.push(1 - w[2], w[2], 0, 0);
+      A.cor.push(c.r, c.g, c.b); A.traco.push(op.traco ?? 1); A.roupa.push(this.R && this.R.includes(cor) ? 1 : 0); A.camada.push(this.cam || 0); A.skinIndex.push(w[0], w[1], 0, 0); A.skinWeight.push(1 - w[2], w[2], 0, 0);
     }
     const ix = g.index ? g.index.array : [...Array(p.count).keys()]; for (const i of ix) this.idx.push(i + this.n); this.n += p.count; return this;
   }
@@ -119,7 +119,7 @@ class Malha {
     let k = 0; return this.junta(g, cor, () => [this.o[o1].i, this.o[o2].i, pesos[k++]]);
   }
   geometria() {
-    const g = new THREE.BufferGeometry(), t = { traco: 1, roupa: 1, skinIndex: 4, skinWeight: 4 };
+    const g = new THREE.BufferGeometry(), t = { traco: 1, roupa: 1, camada: 1, skinIndex: 4, skinWeight: 4 };
     for (const k in this.a) g.setAttribute(k, k === 'skinIndex' ? new THREE.Uint16BufferAttribute(this.a[k], 4) : new THREE.Float32BufferAttribute(this.a[k], t[k] || 3));
     g.setIndex(this.idx); return g;
   }
@@ -332,7 +332,52 @@ const ELENCO = { // roupa: cores que a loja pode trocar
     m.poe(torno([[0, 0.46], [0.14, 0.44], [0.25, 0.33], [0.27, 0.16], [0.23, -0.05], [0, -0.06]]), A, 'cabeca'); m.poe(caixa(0.34, 0.1, 0.12, 0.03), '#120d1f', 'cabeca', [0, 0.2, 0.2], [0, 0, 0], { traco: 0 }); for (const [, s] of LADOS) { m.poe(esf(0.045, 0.034, 0.03), '#ff7af0', 'cabeca', [s * 0.09, 0.2, 0.265], [0, 0, s * 0.3], { traco: 0 }); m.membro(K, 'cabeca', 'cabeca', m.o.cabeca.p.clone().add(V(s * 0.22, 0.3, 0)), m.o.cabeca.p.clone().add(V(s * 0.5, 0.36, 0.02)), m.o.cabeca.p.clone().add(V(s * 0.48, 0.74, 0.08)), [0.085, 0.075, 0.015]); }
     m.poe(caixa(0.56, 0.5, 0.06, 0.025), '#8a24c9', 'pano', [0, -0.2, 0]); m.poe(caixa(0.66, 0.5, 0.06, 0.025), '#8a24c9', 'pano2', [0, -0.22, 0]); espada(m, 'maoD', 1.15, '#e6d9ff', R, 0.115);
   }, ajuste(P) { P.pano[2] = 0; P.pano2[2] = 0; } },
+  // ----- chefes só do app nativo -----
+  golem: { nome: 'Golem de pedra', jeito: 'Pilha de rochas com musgo e um cristal no peito', ataque: 'martelo', ritmo: 1.2, mau: 1, corpo: { perna: 0.32, tronco: 0.66, ombro: 0.6, quadril: 0.24, braco: 0.78, abre: 0.3, pescoco: 0.04 }, faz(m) {
+    const A = '#9aa0ba', A2 = '#7a7f9e', A3 = '#b6bcd2', V1 = '#6cc24a', L = '#4fe3ff', o = m.o, F = { flat: true }, T0 = { traco: 0 }, pedra = (a, b, c, d = 0) => (d ? new THREE.IcosahedronGeometry(1, 0) : new THREE.DodecahedronGeometry(1)).scale(a, b, c);
+    for (const [l, s] of LADOS) {
+      m.poe(pedra(0.2, 0.19, 0.2), A2, 'coxa' + l, [0, -0.06, 0], [0.3, s, 0], F); m.poe(pedra(0.24, 0.2, 0.28), A, 'pe' + l, [s * 0.02, 0.06, 0.05], [0, s * 0.4, 0], F);
+      m.poe(pedra(0.32, 0.28, 0.3), A3, 'braco' + l, [s * 0.05, 0.08, 0], [0.4, s * 0.5, 0], F); m.poe(esf(0.24, 0.09, 0.22), V1, 'braco' + l, [s * 0.05, 0.31, -0.01], [0, 0, -s * 0.25]); m.poe(pedra(0.19, 0.24, 0.19), A2, 'ante' + l, [-s * 0.03, 0.12, 0], [0, s, 0], F);
+      m.poe(pedra(0.26, 0.26, 0.26), A, 'ante' + l, [s * 0.05, -0.18, 0.02], [0.5, 0, s * 0.3], F); m.poe(pedra(0.34, 0.3, 0.34), A3, 'mao' + l, [s * 0.03, -0.1, 0.05], [0.2, s * 0.7, 0], F); for (const z of [-0.03, 0.12]) m.poe(caixa(0.05, 0.16, 0.05, 0.015), L, 'ante' + l, [s * 0.27, -0.2, z], [0, 0, s * 0.2], T0);
+    }
+    m.poe(pedra(0.36, 0.24, 0.3), A2, 'quadril', [0, 0.02, 0], [0, 0.3, 0], F); m.poe(pedra(0.62, 0.42, 0.42), A, 'peito', [0, 0.26, -0.02], [0.1, 0.5, 0.05], F); m.poe(pedra(0.3, 0.24, 0.24, 1), A3, 'peito', [-0.27, 0.12, 0.2], [0.5, 0.2, 0], F); m.poe(pedra(0.26, 0.2, 0.22, 1), A3, 'peito', [0.3, 0.08, 0.2], [0.1, 0.9, 0], F);
+    m.poe(new THREE.OctahedronGeometry(0.17).scale(0.9, 1.35, 0.6), L, 'peito', [0, 0.2, 0.42], [0, 0, 0], F); m.poe(torno([[0.2, -0.04], [0.27, 0], [0.2, 0.04]], 8), A2, 'peito', [0, 0.2, 0.38], [PI / 2, 0, 0], F);
+    m.poe(pedra(0.27, 0.23, 0.24), A3, 'cabeca', [0, 0.2, 0.14], [0, 0.4, 0], F); m.poe(caixa(0.46, 0.1, 0.16, 0.03), A2, 'cabeca', [0, 0.27, 0.29], [0.15, 0, 0]); m.poe(caixa(0.34, 0.12, 0.2, 0.04), A2, 'cabeca', [0, 0.05, 0.26]); for (const [, s] of LADOS) m.poe(esf(0.055, 0.04, 0.03), L, 'cabeca', [s * 0.11, 0.185, 0.355], [0, 0, 0], T0);
+    m.poe(esf(0.24, 0.1, 0.2), V1, 'cabeca', [0.02, 0.4, 0.1]); m.poe(cil(0.018, 0.02, 0.2, 6), '#3f8f34', 'cabeca', [0.08, 0.55, 0.1], [0, 0, -0.25]); for (const s of [1, -1]) m.poe(esf(0.075, 0.03, 0.05), '#8fe06a', 'cabeca', [0.1 + s * 0.06, 0.65, 0.1], [0, 0, s * 0.5]);
+  } },
+  dragao: { nome: 'Dragão', jeito: 'Barrigudo, bate as asas sem parar e cospe fogo', ataque: 'martelo', ritmo: 1.1, mau: 1, voa: 0.3, corpo: { perna: 0.32, tronco: 0.62, ombro: 0.3, quadril: 0.2, braco: 0.4, abre: 0.3, pescoco: 0.2, costas: -0.3 }, faz(m) {
+    const R = '#ea4335', R2 = '#b9262b', B = '#ffdc8f', K = '#fff0cf', W = '#ff9a2e', o = m.o, c = o.cabeca.p, p = o.pano.p, F = { flat: true };
+    pernas(m, R, null, 0.15, 0.17); for (const [l] of LADOS) for (const x of [-0.09, 0, 0.09]) m.poe(cone(0.04, 0.13, 7), K, 'pe' + l, [x, 0, 0.27], [PI / 2, 0, 0]);
+    m.poe(torno([[0, 0.66], [0.17, 0.62], [0.32, 0.42], [0.42, 0.18], [0.36, -0.06], [0, -0.14]]), R, 'quadril'); m.poe(esf(0.31, 0.39, 0.2), B, 'quadril', [0, 0.22, 0.25]); for (const y of [0.02, 0.17, 0.32, 0.46]) m.poe(caixa(0.44 - Math.abs(y - 0.2) * 0.6, 0.03, 0.04, 0.012), '#e8b45f', 'quadril', [0, y, 0.45 - Math.abs(y - 0.2) * 0.32], [0, 0, 0], { traco: 0 });
+    m.membro(R, 'peito', 'cabeca', o.peito.p.clone().add(V(0, 0.34, 0.02)), c.clone().add(V(0, -0.1, 0)), c.clone().add(V(0, 0.14, 0.04)), [0.2, 0.17, 0.17]);
+    // cabeça com focinho, chifres e dentes
+    m.poe(esf(0.29, 0.25, 0.28), R, 'cabeca', [0, 0.24, 0.06]); m.poe(caixa(0.38, 0.2, 0.42, 0.09), R, 'cabeca', [0, 0.18, 0.36]); m.poe(caixa(0.33, 0.09, 0.36, 0.04), B, 'cabeca', [0, 0.045, 0.33], [0.12, 0, 0]);
+    for (const [, s] of LADOS) { m.poe(esf(0.05, 0.035, 0.05), R2, 'cabeca', [s * 0.1, 0.285, 0.52]); m.poe(esf(0.085, 0.095, 0.05), '#fff27a', 'cabeca', [s * 0.165, 0.34, 0.25], [0, s * 0.45, -s * 0.2], { traco: 0.6 }); m.poe(esf(0.028, 0.065, 0.03), '#1b1426', 'cabeca', [s * 0.17, 0.335, 0.3], [0, 0, 0], { traco: 0 }); m.poe(caixa(0.17, 0.05, 0.08, 0.02), R2, 'cabeca', [s * 0.16, 0.42, 0.26], [0, 0, s * 0.4]);
+      m.membro(K, 'cabeca', 'cabeca', c.clone().add(V(s * 0.17, 0.42, -0.02)), c.clone().add(V(s * 0.34, 0.62, -0.12)), c.clone().add(V(s * 0.3, 0.88, -0.2)), [0.085, 0.065, 0.015]); for (const z of [0.38, 0.5]) m.poe(cone(0.032, 0.1, 6), '#fff', 'cabeca', [s * 0.155, 0.075, z], [PI, 0, 0]);
+      // braço curto e asa: a asa vai no osso do braço, que bate
+      m.membro(R, 'peito', 'peito', o.peito.p.clone().add(V(s * 0.27, 0.22, 0.12)), o.peito.p.clone().add(V(s * 0.4, 0.06, 0.24)), o.peito.p.clone().add(V(s * 0.3, 0.04, 0.42)), [0.085, 0.07, 0.07]); m.poe(cone(0.035, 0.12, 6), K, 'peito', [s * 0.3, 0.03, 0.52], [PI / 2, 0, 0]);
+      const l = s > 0 ? 'E' : 'D', b = o['braco' + l].p, as = [[0, -0.04], [0.42, 0.52], [1.02, 0.78], [1.34, 0.36], [1.0, 0.3], [0.94, -0.06], [0.62, 0.06], [0.44, -0.3], [0.2, -0.14]].map(q => [q[0] * s, q[1]]); m.poe(placa(s > 0 ? as : as.reverse(), 0.05), W, 'braco' + l, [0, 0.02, -0.2], [0, 0, 0], F);
+      m.membro(R2, 'braco' + l, 'braco' + l, b.clone().add(V(0, 0, -0.18)), b.clone().add(V(s * 0.42, 0.56, -0.19)), b.clone().add(V(s * 1.04, 0.82, -0.2)), [0.075, 0.06, 0.03]); m.poe(cone(0.05, 0.18, 7), K, 'braco' + l, [s * 0.42, 0.68, -0.19]); for (const [x, y] of [[0.95, -0.02], [0.46, -0.24]]) m.membro(R2, 'braco' + l, 'braco' + l, b.clone().add(V(s * 0.42, 0.52, -0.17)), b.clone().add(V(s * (0.21 + x / 2), 0.25 + y / 2, -0.165)), b.clone().add(V(s * x, y, -0.17)), [0.03, 0.024, 0.015]); }
+    for (const [y, z, q] of [[0.52, -0.06, 0.2], [0.36, -0.24, 0.2], [0.1, -0.2, 0.17]]) m.poe(cone(0.08, q, 5).scale(0.6, 1, 1), W, 'cabeca', [0, y, z], [-0.9, 0, 0], F);
+    m.membro(R, 'pano', 'pano2', p.clone().add(V(0, -0.5, 0.1)), p.clone().add(V(0.05, -0.62, -0.3)), p.clone().add(V(0.45, -0.5, -0.62)), [0.2, 0.13, 0.04]); m.poe(cone(0.13, 0.26, 4), W, 'pano2', [0.5, -0.18, -0.6], [0, 0, -1.0], F);
+  }, ajuste(P, a, k, t) { P.pano = [0, sin(t * passo(this, a)) * 0.15, 0]; P.pano2 = [0, 0, 0]; if (a === 'morrer') return; const f = sin(t * passo(this, a)) * 0.38, h = a === 'bate' ? faixa(k, 0, 0.38) * (1 - faixa(k, 0.42, 0.55)) : 0, g = a === 'bate' ? faixa(k, 0.42, 0.55) * (1 - faixa(k, 0.72, 1)) : 0;
+    P.bracoE = [0, 0.3, f + h * 0.5 - g * 0.5]; P.bracoD = [0, -0.3, -f - h * 0.5 + g * 0.5]; P.anteE = P.anteD = [0, 0, 0]; P.coxaE = [-0.35, 0, 0.12]; P.coxaD = [-0.25, 0, -0.12]; P.canelaE = [0.6, 0, 0]; P.canelaD = [0.75, 0, 0]; P.peito = [0.06 - h * 0.35 + g * 0.5, 0, 0]; P.cabeca = [-0.05 - h * 0.45 + g * 0.35, 0, 0]; } },
 };
+
+// Farda do exército: capa (1), armadura (2) e enfeites dourados (3). Fica escondida na malha até a tropa crescer (uniform nivel).
+const FARDA = { besteiro: { r: 0.27, z: -0.4, ch: 0.74 }, maga: { r: 0.25, z: -0.16, ch: 0.7 }, artilheira: { r: 0.26, z: -0.16, ch: 0.56 }, cacador: { r: 0.21, z: -0.1, ch: 0.82 } };
+function farda(m, id) {
+  const F = FARDA[id]; if (!F) return; const o = m.o, y = o.bracoE.p.y - o.peito.p.y + 0.06, w = o.bracoE.p.x, V1 = '#e8353f', A = '#d3dcf0', O = '#ffce3a', L = q => { m.cam = q; };
+  L(1); // capa: casca aberta nas costas, com barra dourada
+  const casca = (r1, r2, h, cor, dy) => { const g = new THREE.CylinderGeometry(r1, r2, h, 10, 3, true, PI * 0.5, PI), v = g.clone(), n = v.attributes.normal, ix = v.index.array; for (let i = 0; i < n.count; i++) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i)); for (let i = 0; i < ix.length; i += 3) { const a = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = a; } for (const q of [g, v]) m.poe(q.scale(1, 1, 0.62), cor, 'peito', [0, y - h / 2 + dy, F.z + 0.06], [0.1, 0, 0]); };
+  casca(w + 0.07, w + 0.24, F.ch, V1, 0); casca(w + 0.245, w + 0.262, 0.08, O, -F.ch + 0.03); m.poe(aro(w * 0.8, 0.055, 8, 16).scale(1, 0.9, 1), V1, 'peito', [0, y + 0.03, F.z * 0.4], [PI / 2 - 0.15, 0, 0]);
+  L(2); // ombreiras, peitoral, punhos e caneleiras
+  for (const [l, s] of LADOS) { m.poe(esf(0.18, 0.15, 0.18), A, 'braco' + l, [s * 0.03, 0.04, 0]); m.poe(cil(0.125, 0.12, 0.13, 12), A, 'mao' + l, [-s * 0.045, 0.12, 0], [0, 0, s * 0.42]); }
+  m.poe(torno([[0.1, 0.5], [F.r - 0.03, 0.46], [F.r + 0.045, 0.32], [F.r + 0.03, 0.14], [F.r - 0.03, 0.12]]), A, 'quadril', [0, 0, 0.05]);
+  L(3); // pontas nas ombreiras e plaqueta no peito
+  for (const [l, s] of LADOS) m.poe(cone(0.075, 0.26, 8), O, 'braco' + l, [s * 0.1, 0.24, 0], [0, 0, -s * 0.4]); m.poe(new THREE.OctahedronGeometry(0.1).scale(1, 1.2, 0.5), '#4fe3ff', 'quadril', [0, 0.32, F.r + 0.05], [0, 0, 0], { flat: true });
+  L(0);
+}
 
 // ---------- movimentos (tudo conta, nenhum arquivo de animação) ----------
 const { sin, cos, abs, max, min, PI } = Math, faixa = (t, a, b) => { t = min(1, max(0, (t - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -372,7 +417,7 @@ function pose(id, E, acao, t, k) { // devolve ângulos [x, y, z] por osso; k = 0
 const moldes = {};
 function molde(id, simples) {
   const ch = id + simples; if (moldes[ch]) return moldes[ch]; leve = simples;
-  const E = ELENCO[id], o = ossos(E.corpo), m = new Malha(o); m.R = E.roupa; E.faz(m); const g = m.geometria(); leve = false;
+  const E = ELENCO[id], o = ossos(E.corpo), m = new Malha(o); m.R = E.roupa; E.faz(m); farda(m, id); const g = m.geometria(); leve = false;
   return moldes[ch] = { g, o, inv: NOMES.map(n => new THREE.Matrix4().makeTranslation(-o[n].p.x, -o[n].p.y, -o[n].p.z)) };
 }
 function esqueletoDe(id, M) { // ossos com a pose aplicada
