@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, cull_back, fog_disabled, shadows_disabled, ambient_light_disabled, skip_vertex_transform;
 #include "boneco.gdshaderinc"
 global uniform vec3 luz;
+uniform vec3 tom = vec3(0.0); // luz da dificuldade
 varying vec3 cor;
 varying vec3 brilho;
 varying vec3 nor;
@@ -9,7 +10,7 @@ void vertex() {
 	int a, b; float m; quadros(INSTANCE_CUSTOM, a, b, m);
 	vec3 p = mix(texelFetch(vat, onde(a, VERTEX_ID), 0).xyz, texelFetch(vat, onde(b, VERTEX_ID), 0).xyz, m);
 	nor = mat3(MODEL_MATRIX) * (texelFetch(vat_n, onde(a, VERTEX_ID), 0).xyz * 2.0 - 1.0);
-	cor = COLOR.rgb; brilho = acende(INSTANCE_CUSTOM.w);
+	cor = COLOR.rgb; brilho = acende(INSTANCE_CUSTOM) + tom;
 	VERTEX = (VIEW_MATRIX * (MODEL_MATRIX * vec4(p, 1.0))).xyz;
 	neb = smoothstep(longe.x, longe.y, -VERTEX.z);
 }

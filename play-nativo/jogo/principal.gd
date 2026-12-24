@@ -1,306 +1,331 @@
 extends Node3D
-# Etapa 1 do Play Hordex nativo: horda sem fim para medir a fluidez no celular.
-# A horda, o exército em formação e os tiros seguem as regras do jogo atual (site/play/regras.js); quem cai volta para o fim da fila.
+# Laço principal e desenho da partida. As regras ficam em regras.gd, que chama daqui os efeitos, sons e textos.
+const D := preload("res://jogo/dados.gd")
+const Regras := preload("res://jogo/regras.gd")
 const Personagens := preload("res://jogo/personagens.gd")
 const Cenario := preload("res://jogo/cenario.gd")
-const Painel := preload("res://jogo/painel.gd")
-
-const MEIO := 3.0
-const LADO := 4.75
+const Objetos := preload("res://jogo/objetos.gd")
+const Salvo := preload("res://jogo/salvo.gd")
+const Som := preload("res://jogo/som.gd")
+const Hud := preload("res://jogo/hud.gd")
+const Telas := preload("res://jogo/telas.gd")
 const SZ := 2.0
-const VEL := 2.6
-const CADENCIA := 0.42
 const CARAS := ["goblin", "esqueleto", "xama", "ciclope", "escudeiro", "corredor", "bombardeiro", "elite"]
-const ALTURA := [1.2, 1.25, 1.35, 1.45, 1.74, 1.25, 1.48, 2.75]
-const VIDA := [1.0, 1.0, 1.6, 2.4, 7.0, 2.0, 2.2, 30.0]
-const LONGE := -20.0 # daqui para trás, malha simplificada
-const TAMANHOS := [300, 600, 900, 1500, 2500, 4000]
+const TODO := AABB(Vector3(-500, -500, -500), Vector3(1000, 1000, 1000))
 
+var r := Regras.new()
+var s := Salvo.new()
+var som_: Som
+var hud: Hud
+var telas: Telas
 var cen: Node3D
 var cam := Camera3D.new()
-var painel: CanvasLayer
-var t := 0.0
-var squadX := 0.0
-var alvoX := 0.0
-var faixa := 0
-var abates := 0
+var leve := false
 var shake := 0.0
-
-# ---------- horda: uma lista por característica, para a conta ser rápida ----------
-var total := 0
-var mx := PackedFloat32Array()
-var mz := PackedFloat32Array()
-var mhp := PackedFloat32Array()
-var mmax := PackedFloat32Array()
-var mflash := PackedFloat32Array()
-var mk := PackedInt32Array()
-var mslot := PackedInt32Array()
-var mlonge := PackedByteArray()
-var mult := PackedInt32Array() # último tiro que acertou
-var perto := []
-var longe := []
-var fundo := -38.0
-var coluna := 0
-var elites: Array[int] = []
-
-# ---------- grade para achar monstros perto ----------
-const GX := 8
-const GZ := 110
-var grade := PackedInt32Array()
-var prox := PackedInt32Array()
-var largos: Array[int] = []
+var longe_z := -20.0 # daqui para trás, malha simplificada
 
 func _ready() -> void:
-	randomize(); grade.resize(GX * GZ)
-	cen = Cenario.new(); add_child(cen)
-	cam.keep_aspect = Camera3D.KEEP_HEIGHT; cam.fov = 62; cam.near = 0.5; cam.far = 220; add_child(cam); cam.make_current()
-	get_viewport().size_changed.connect(_tela); _tela()
-	for k in CARAS.size():
-		perto.append(Personagens.Multidao.new(self, CARAS[k])); longe.append(Personagens.Multidao.new(self, CARAS[k], true)); soltos.append(Personagens.Multidao.new(self, CARAS[k], false, false))
-	exercito = Personagens.Multidao.new(self, "besteiro", false, true, 64); orc = Personagens.Multidao.new(self, "orc", false, true, 1)
-	_efeitos(); formacao()
-	painel = Painel.new(); add_child(painel); painel.troca_horda.connect(horda); painel.medir.connect(comeca_medida)
-	horda(300 if OS.has_feature("teste") else 900) # o emulador não tem placa de vídeo
+	randomize(); get_tree().quit_on_go_back = false; r.v = self
+	cen = Cenario.new(); add_child(cen); cam.keep_aspect = Camera3D.KEEP_HEIGHT; cam.fov = 62; cam.near = 0.5; cam.far = 220; add_child(cam); cam.make_current(); get_viewport().size_changed.connect(_tela); _tela(); _camera()
+	for k in CARAS: perto.append(Personagens.Multidao.new(self, k, false, true, 220)); longe.append(Personagens.Multidao.new(self, k, true, true, 400)); soltos.append(Personagens.Multidao.new(self, k, false, false))
+	orc = Personagens.Multidao.new(self, "orc", false, true, 1); mslot.resize(Regras.MAXM); mslot.fill(-1); mlonge.resize(Regras.MAXM); mbate.resize(Regras.MAXM)
+	_monta_objetos(); _monta_efeitos()
+	som_ = Som.new(); add_child(som_); hud = Hud.new(); add_child(hud); hud.monta(self); telas = Telas.new(); add_child(telas); telas.monta(self); ajusta()
+	await _aquece(); telas.pronto(); print("PLAY pronto em ", Time.get_ticks_msec(), " ms")
+	if OS.has_feature("teste") and ResourceLoader.exists("res://jogo/provas.gd"): add_child(load("res://jogo/provas.gd").new())
 
 func _tela() -> void:
-	var s := get_viewport().get_visible_rect().size; var r := Vector2(get_window().size)
-	RenderingServer.global_shader_parameter_set("grossura", 1.3 * r.x / 390.0 if s.x < s.y else 1.3 * r.y / 390.0)
+	var q := get_viewport().get_visible_rect().size; var t := Vector2(get_window().size); RenderingServer.global_shader_parameter_set("grossura", 1.3 * (t.x / 390.0 if q.x < q.y else t.y / 390.0) * get_viewport().scaling_3d_scale)
 
-func horda(q: int) -> void:
-	for k in 8: perto[k].n = 0; longe[k].n = 0
-	total = q; elites.clear(); fundo = -20.0; coluna = 0
-	for a in [mx, mz, mhp, mmax, mflash]: a.resize(q)
-	for a in [mk, mslot, mult, prox]: a.resize(q)
-	mlonge.resize(q); var cada := maxi(1, q / 5)
-	for i in q:
-		var u := randf(); var k := 0 if u < 0.5 else 1 if u < 0.83 else 2 if u < 0.92 else 3
-		if i % cada == cada / 2: k = 7
-		elif u > 0.985: k = 4
-		elif u > 0.97: k = 5
-		elif u > 0.955: k = 6
-		mk[i] = k; mslot[i] = -1; if k == 7: elites.append(i)
-		nasce(i)
-	painel.escolheu(q)
+func ajusta() -> void: # "menos efeitos": menos nitidez e malha simplificada mais cedo
+	leve = s.d.aj.leve; longe_z = -9.0 if leve else -20.0; var V := get_viewport(); V.scaling_3d_scale = 0.7 if leve else 1.0; if leve or OS.has_feature("teste"): V.msaa_3d = Viewport.MSAA_DISABLED
+	else: V.msaa_3d = Viewport.MSAA_4X
+	som_.ligado = s.d.aj.som; som_.musica_ligada = s.d.aj.musica; _tela()
 
-func nasce(i: int) -> void: # no fim da fila, na próxima coluna; acima de 900 a fila aperta, para todos caberem na vista
-	var cols := 12; var k := mk[i]; var aperto := 0.56 if total <= 900 else 0.4 if total <= 1500 else 0.28 if total <= 2500 else 0.2
-	coluna += 1; if coluna >= cols: coluna = 0; fundo -= aperto
-	mx[i] = (coluna - 5.5) * 0.5 + randf_range(-0.1, 0.1); mz[i] = fundo + randf_range(-0.13, 0.13)
-	if k == 7: mx[i] = randf_range(-1.6, 1.6)
-	mhp[i] = 14.0 * VIDA[k]; mmax[i] = mhp[i]; mflash[i] = 0; mult[i] = 0
-	_guarda(i, mz[i] < LONGE)
+# Desenha uma vez tudo que pode aparecer, atrás da tela de abertura. Sem isso, a primeira explosão ou o primeiro chefe engasga.
+func _aquece() -> void:
+	for k in D.HEROIS: _tropa(k)
+	_tropa("lanceiro"); var nos := []
+	for q in 3:
+		for M in perto + soltos + tropas.values() + [orc]: M.poe(0, 0, -10, 1, "anda", 0); M.fim()
+		for M in longe: M.poe(0, 0, -20, 1, "anda", 0); M.fim()
+		if q == 0:
+			for f in ["tronco", "rocha", "barricada", "bau", "gaiola"]:
+				var o := Objetos.obstaculo(f); o.position = Vector3(3, 0, -12); add_child(o); nos.append(o)
+				for c in o.get_children(): c.visible = true
+			for t in ["PODER", "LENDÁRIO", "DEFESA", "+0123456789−?", "ARTILHEIRA"]: var p := Objetos.painel(); Objetos.pinta(p, t, "1f8fff"); p.position = Vector3(-3, 1, -9); add_child(p); nos.append(p)
+			for k in ["exP", "exM", "exG", "brilho"]: sfx(k, 0, 1, -8, 2, 0.4)
+			burst(0, 1, -8, Color.WHITE, 5); raio(0, -10)
+		for o in [marcaC, marcaF, canhoes[0]] + aneis: o.visible = true
+		tiros.visible_instance_count = 1; rastros.visible_instance_count = 1; barris.visible_instance_count = 1; _efeitos(0.016, 0)
+		await get_tree().process_frame
+	for o in nos: o.queue_free()
+	limpa(); _some_marcas(); for c in canhoes: c.visible = false
+	tiros.visible_instance_count = 0; rastros.visible_instance_count = 0; barris.visible_instance_count = 0
 
-func _guarda(i: int, l: bool) -> void: # põe o monstro na lista de perto ou de longe
-	_sai(i); var k := mk[i]; mlonge[i] = 1 if l else 0
-	mslot[i] = (longe if l else perto)[k].entra(i, mx[i], mz[i], ALTURA[k], "anda", fposmod(i * 0.618, 1.0), 2.3 if k == 5 else 1.35)
+# ---------- pedidos das regras ----------
+func som(k: String) -> void: som_.toca(k)
+func vibra(ms: int) -> void: if s.d.aj.vibra: Input.vibrate_handheld(ms)
+func vibra_chefe() -> void: vibra(80); get_tree().create_timer(0.12).timeout.connect(func(): vibra(160))
+func texto(t: String, x: float, y: float, z: float, cor: String, cls: String) -> void: hud.texto(t, x, y, z, cor, cls)
+func aviso(t: String, sub := "", dura := 1.9, em := "") -> void: hud.aviso(t, sub, dura, em)
+func bateu_defesa() -> void: hud.bateu()
+func mostra_escolha() -> void:
+	for o in r.ro: if not s.d.visto.has(o.k): s.d.visto[o.k] = 1
+	telas.escolha()
+func fecha_escolha() -> void: telas.fecha_escolha()
+func viu(k: String, q: int) -> void: s.d.visto[k] = q
+func guarda(m: Dictionary) -> void: s.d.meio = m; s.grava()
+func acabou() -> void:
+	s.fim_da_partida(r); som_.musica(false); som_.toca("vitoria" if r.resumo.venceu else "derrota")
+	await get_tree().create_timer(0.5 if r.resumo.venceu else 0.9).timeout; if r.estado in ["venceu", "perdeu"]: telas.fim()
 
-func _sai(i: int) -> void:
+# ---------- partida ----------
+func joga() -> void:
+	r.voltas = 0
+	if s.d.modo == "diario": var o := s.do_dia(); r.nova_partida(s.DIF_DIA, o.s, "diario", o.heroi)
+	else: r.nova_partida(int(s.d.dif), -1, s.d.modo, s.d.heroi)
+	_entra()
+func continua() -> void: var m: Dictionary = s.d.meio; m.voltas = int(m.voltas) + 1; s.grava(); r.retoma_partida(m.duplicate(true)); _entra()
+func _entra() -> void:
+	telas.fecha(); get_viewport().disable_3d = false; var C: Dictionary = D.CENARIOS[r.plano.cen]; cen.veste(C, r.plano.mod == "neblina"); veste(r.heroi)
+	for M in perto + longe + soltos: M.mm.mesh.surface_get_material(0).set_shader_parameter("tom", r.dif.luz)
+	mtiro.set_shader_parameter("tex", Cenario.img_tiro(r.heroi)); mtiro.set_shader_parameter("gira", 16.0 if r.heroi == "cacador" else 0.0); hud.comeca(); hud.aviso(r.modif.t, r.modif.d.to_lower(), 2.4); som_.musica(true)
+func veste(h: String) -> void: Personagens.veste(h, s.J.visuais[s.d.usa.cor].cor); corBase = Color(s.J.visuais[s.d.usa.flecha].c)
+func inicio() -> void: r.estado = "menu"; r.limpa_cena(); hud.visible = false; som_.musica(false); get_viewport().disable_3d = true; telas.inicio()
+func pausa() -> void:
+	if r.estado != "jogo" or r.escolhendo or r.pausado: return
+	r.pausado = true; som_.musica(false); telas.pausa()
+func segue() -> void: r.pausado = false; telas.fecha(); som_.musica(true)
+func desiste() -> void: r.pausado = false; telas.fecha(); r.termina(false, "Você desistiu")
+func forma() -> void: r.estreita = not r.estreita; hud.forma_mudou(); som("botao")
+
+func _notification(o: int) -> void:
+	if o == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if telas and not telas.volta():
+			if r.estado == "jogo": pausa()
+			elif r.estado == "menu": get_tree().quit()
+	elif (o == NOTIFICATION_APPLICATION_PAUSED or o == NOTIFICATION_APPLICATION_FOCUS_OUT) and telas: pausa()
+
+func _unhandled_input(e: InputEvent) -> void:
+	var x := 0.0
+	if e is InputEventScreenDrag and e.index == 0: x = e.relative.x
+	elif e is InputEventMouseMotion and e.button_mask & 1 and not OS.has_feature("mobile"): x = e.relative.x
+	if x and r.estado == "jogo" and not r.pausado and not r.escolhendo: r.alvoX = clampf(r.alvoX + x / minf(get_viewport().get_visible_rect().size.x, 520) * 14, -r.LADO, r.LADO)
+
+# ---------- horda ----------
+var perto := []
+var longe := []
+var soltos := []
+var mslot := PackedInt32Array()
+var mlonge := PackedByteArray()
+var mbate := PackedByteArray()
+var fila := PackedInt32Array() # monstros da onda nova, que entram no desenho aos poucos
+var naFila := 0
+var batendo := PackedInt32Array()
+
+func nova_horda() -> void: fila = r.lista.duplicate(); naFila = 0
+func _ritmo(i: int) -> float: return (2.3 if r.mtipo[i] == Regras.CORRE_ else 1.35) * (0.35 if r.mfrio[i] > 0 else 1.0)
+func _tom(i: int) -> float: return (3.0 if r.melite[i] else 7.0) if r.mflash[i] > 0 else 17.0 if r.mfrio[i] > 0 else 16.0 if r.mfogo[i] > 0 else 18.0 if r.mtipo[i] == Regras.BOMBA else 0.0
+func _alto(i: int) -> float: return r.altura(i) * (1.2 if r.mtipo[i] == Regras.ESCUDO else 1.1 if r.mtipo[i] == Regras.BOMBA else 1.0)
+func tom(i: int) -> void:
+	if i == 0 or mslot[i] < 0: return
+	(longe if mlonge[i] else perto)[r.cara(i)].anima(mslot[i], 0.0 if mbate[i] else _ritmo(i), _tom(i), r.t)
+func _poe(i: int, l: bool, fase: float) -> void:
+	var c: int = r.cara(i); mlonge[i] = 1 if l else 0; mbate[i] = 0; var M = (longe if l else perto)[c]; mslot[i] = M.entra(i, r.mx[i], r.mz[i], _alto(i), "anda", fase, _ritmo(i) + 16.0 * _tom(i))
+func saiu(i: int) -> void:
 	if mslot[i] < 0: return
-	var m = (longe if mlonge[i] else perto)[mk[i]]; var outro: int = m.tira(mslot[i])
-	if outro >= 0: mslot[outro] = mslot[i]
+	var outro: int = (longe if mlonge[i] else perto)[r.cara(i)].tira(mslot[i]); if outro >= 0: mslot[outro] = mslot[i]
 	mslot[i] = -1
+func limpa() -> void:
+	for M in perto + longe + soltos + tropas.values() + [orc]: M.n = 0; M.manda()
+	mslot.fill(-1); fila.clear(); naFila = 0; mortos.clear(); batendo.clear(); for c in caindo: c[0].queue_free()
+	caindo.clear(); if hud: hud.limpa()
 
-func brilha(i: int, v: float) -> void: (longe if mlonge[i] else perto)[mk[i]].anima(mslot[i], (2.3 if mk[i] == 5 else 1.35) + 16.0 * v)
-
-func passo_horda(dt: float) -> void:
-	var d := VEL * dt; fundo = minf(fundo + d, -40.0); var r := raio * lados(); grade.fill(-1); largos.clear()
-	var x0 := squadX - r - 0.25; var x1 := squadX + r + 0.25; var zc := SZ - r - 0.2
-	for i in total:
-		var z := mz[i] + (d * 1.5 if mk[i] == 5 else d); mz[i] = z
-		if z > zc:
-			if z < SZ + 1.5 and mx[i] > x0 and mx[i] < x1:
-				mortos.append([mx[i], 0.0, z, 0.0, 0.0, 0.0, 0.35, mk[i], 0.0, 0.0, 0.0, true]); lascas(mx[i], 0.5, z + 0.5, AZUL, 4); nasce(i); continue
-			if z > 11: nasce(i); continue
-		elif mlonge[i] and z > LONGE: _guarda(i, false)
-		if mflash[i] > 0:
-			mflash[i] -= dt; if mflash[i] <= 0: brilha(i, 0)
-		var k := mk[i]; if k == 7 or k == 4: largos.append(i)
-		var c := clampi(int(z + 100), 0, GZ - 1) * GX + clampi(int(mx[i] + 4), 0, GX - 1); prox[i] = grade[c]; grade[c] = i
-
-func fere(i: int, q: float) -> void:
-	mhp[i] -= q
-	if mhp[i] > 0:
-		if mflash[i] <= 0: brilha(i, 3 if mk[i] == 7 else 7)
-		mflash[i] = 0.07; return
-	abates += 1; var k := mk[i]; var x := mx[i]; var z := mz[i]
-	if z > -44 and mortos.size() < 100: mortos.append([x, 0.0, z, randf_range(-3, 3), randf_range(4, 8), randf_range(-7, -2), 0.0, k, randf_range(-1, 1), 0.0, randf_range(-9, -4), false])
-	if randf() < 0.5: lascas(x, 0.8, z, Color.WHITE, 2, 0.6)
-	if k == 7: lascas(x, 1.4, z, VERM, 26, 1.4); solta("exG", x, 1.3, z, 3, 0.5); shake = maxf(shake, 0.4)
-	elif k == 6: solta("exG", x, 1, z, 3, 0.45); lascas(x, 1, z, AMAR, 16, 1.3); shake = maxf(shake, 0.25)
-	nasce(i)
-	if k == 6: # bombardeiro explode e leva os vizinhos
-		for j in total: if j != i and mz[j] > z - 2 and mz[j] < z + 2 and (mx[j] - x) ** 2 + (mz[j] - z) ** 2 < 4 and mk[j] != 6: fere(j, 49.0)
-
-# ---------- exército em formação ----------
-const MAXU := 60
-const FUSAO_V := [100, 10, 1]
-const FUSAO_H := [2.9, 2.0, 1.3]
-var n := 160
-var unid := PackedInt32Array()
-var raio := 0.35
-var px := PackedFloat32Array()
-var pz := PackedFloat32Array()
-var ux := PackedFloat32Array()
-var uz := PackedFloat32Array()
-var exercito
-
-func lados() -> float: return minf(1.12, 1.5 / raio) if faixa else 1.12
-
-func formacao() -> void:
-	var cem := (n - 260) / 100 if n > 360 else 0; var r := n - cem * 100; var dez := mini(r / 10, maxi(0, ceili((r - 36) / 9.0))); unid.clear()
-	for i in cem: unid.append(0)
-	for i in dez: unid.append(1)
-	for i in r - dez * 10: if unid.size() < MAXU: unid.append(2)
-	for a in [px, pz, ux, uz]: a.resize(unid.size())
-	var area := 0.0
-	for i in unid.size():
-		var w := pow(FUSAO_H[unid[i]] / 1.3, 1.7); var d := 0.47 * sqrt(area + (w - 1) / 2) if i else 0.0
-		px[i] = cos(i * 2.39996) * d; pz[i] = sin(i * 2.39996) * d * 0.85; ux[i] = px[i]; uz[i] = SZ + pz[i]; area += w
-	raio = 0.4 * sqrt(area) + 0.3
-
-func passo_exercito(dt: float) -> void:
-	squadX += (alvoX - squadX) * minf(1, dt * 22); faixa = -1 if squadX < -MEIO else 1 if squadX > MEIO else 0
-	var l := lados(); var f := 0.95 * (sqrt(1.12 / l) if faixa else 1.0); var k := minf(1, dt * 11); var anda := absf(alvoX - squadX) > 0.25
-	for i in unid.size():
-		ux[i] += (squadX + px[i] * l - ux[i]) * k; uz[i] += (SZ + pz[i] * f - uz[i]) * k
-		var h: float = FUSAO_H[unid[i]] * (1.0 if i else 1.3); var g := i * 0.37
-		exercito.poe(ux[i], 0, uz[i], h, "anda" if anda else "bate", t * 1.4 + g if anda else fposmod(t * 1.3 + g, 1.0), PI - 0.2)
-	exercito.fim()
-
-# ---------- tiros ----------
-const MAXT := 700
-var nt := 0
-var tx := PackedFloat32Array()
-var tz := PackedFloat32Array()
-var tf := PackedFloat32Array()
-var tv := PackedFloat32Array()
-var tid := PackedInt32Array()
-var tiroT := 0.0
-var conta := 0
-var tiros: MultiMesh
-var rastros: MultiMesh
-var tbuf := PackedFloat32Array()
-
-func passo_tiros(dt: float) -> void:
-	var k := mini(n, 30); tiroT += k * dt / CADENCIA * 1.15
-	while tiroT >= 1:
-		tiroT -= 1; if nt >= MAXT: continue
-		var i := randi() % unid.size(); var x := ux[i] + randf_range(-0.12, 0.12); conta += 1
-		tx[nt] = clampf(x, faixa * LADO - 1.4, faixa * LADO + 1.4) if faixa else clampf(x, -MEIO + 0.1, MEIO - 0.1); tz[nt] = uz[i] - 0.4; tf[nt] = float(n) / k; tv[nt] = 0.92; tid[nt] = conta; nt += 1
-	var passos := ceili(38 * dt / 0.6); var d := -38 * dt / passos; var i := 0
-	while i < nt:
-		tv[i] -= dt; var fim := tv[i] <= 0
-		if not fim:
-			for p in passos:
-				tz[i] += d
-				if absf(tx[i]) > MEIO: continue
-				if cz > -90 and chp > 0 and absf(tx[i] - cx) < 1.7 and absf(tz[i] - cz) < 0.9: fere_chefe(tf[i]); fim = true; break
-				var e := acha(tx[i], tz[i], tid[i]); if e < 0: continue
-				var hp := mhp[e]; mult[e] = tid[i]; fere(e, tf[i])
-				if tf[i] > hp: tf[i] -= hp; if tf[i] > 0.3: continue
-				fim = true; break
-		if fim: nt -= 1; tx[i] = tx[nt]; tz[i] = tz[nt]; tf[i] = tf[nt]; tv[i] = tv[nt]; tid[i] = tid[nt]
-		else: i += 1
-	tiros.visible_instance_count = nt; rastros.visible_instance_count = nt
-	if nt == 0: return
-	for j in nt: var o := j * 16; tbuf[o + 3] = tx[j]; tbuf[o + 11] = tz[j]
-	tiros.buffer = tbuf; rastros.buffer = tbuf
-
-func acha(x: float, z: float, id: int) -> int:
-	for e in largos: if mult[e] != id and absf(mx[e] - x) < 0.8 and absf(mz[e] - z) < 0.7: return e
-	var c := clampi(int(x + 4), 0, GX - 1); var l := clampi(int(z + 100), 0, GZ - 1)
-	for a in range(maxi(0, l - 1), mini(GZ - 1, l + 1) + 1): for b in range(maxi(0, c - 1), mini(GX - 1, c + 1) + 1):
-		var i := grade[a * GX + b]
-		while i >= 0:
-			if mult[i] != id and mk[i] != 7:
-				var dx := mx[i] - x; var dz := mz[i] - z; if dx * dx + dz * dz < 0.2: return i
-			i = prox[i]
-	return -1
+func _desenha_horda(dt: float, ws: float) -> void:
+	var ate := mini(fila.size(), naFila + 220)
+	while naFila < ate: var i := fila[naFila]; naFila += 1; if r.mhp[i] > 0 and r.mtipo[i] != Regras.BARRIL: _poe(i, r.mz[i] < longe_z, randf())
+	for M in longe:
+		for i in M.avanca_ate(r.mz, longe_z): var fase: float = M.buf[mslot[i] * 16 + 12]; saiu(i); _poe(i, false, fase)
+		M.manda()
+	# quem está para encostar no exército arma o golpe
+	var raio: float = r.raio * r.lados(); var za := SZ - raio - 2.4; var agora := PackedInt32Array()
+	for i in r.atacam:
+		if mslot[i] < 0 or mlonge[i] or absf(r.mx[i] - r.squadX) >= raio + 0.8: continue
+		var a := clampf((r.mz[i] - za) / 2.4, 0, 1) * 0.35; if a <= 0.03: continue
+		var M = perto[r.cara(i)]; if mbate[i]: M.buf[mslot[i] * 16 + 12] = a
+		else: mbate[i] = 1; M.clipe(mslot[i], "bate", a, 0)
+		agora.append(i)
+	for i in batendo: if mbate[i] and mslot[i] >= 0 and not agora.has(i): mbate[i] = 0; perto[r.cara(i)].clipe(mslot[i], "anda", 0, _ritmo(i))
+	batendo = agora
+	for M in perto: M.avanca(r.mz); M.manda()
+	var nb := 0
+	for i in r.barris: if nb < 40 and r.mhp[i] > 0: var e := 1.15 if r.mflash[i] > 0 else 1.0; barris.set_instance_transform(nb, Transform3D(Basis.from_scale(Vector3(e, e, e)), Vector3(r.mx[i], 0.53, r.mz[i]))); nb += 1
+	barris.visible_instance_count = nb
+	# mortos: jogados para o alto, giram e se desfazem
+	var i := mortos.size() - 1
+	while i >= 0:
+		var c: Array = mortos[i]; var bate: bool = c[11]; c[6] += dt / (0.45 if bate else 0.75); c[2] += (ws + c[5]) * dt
+		if c[6] > 1:
+			if bate: sfx("exP", c[0], 0.7, c[2], 1, 0.25)
+			elif randf() < 0.35: burst(c[0], c[1] + 0.4, c[2], Color.WHITE, 3, 0.5)
+			mortos[i] = mortos[-1]; mortos.pop_back(); i -= 1; continue
+		if not bate:
+			c[0] += c[3] * dt; c[1] = maxf(0, c[1] + c[4] * dt); c[4] -= 19 * dt; c[9] += c[10] * dt; if c[1] <= 0 and c[6] > 0.3: c[10] = 0.0; c[9] = -1.5; c[5] *= 0.8; c[3] *= 0.8
+		var some := 0.0 if bate else clampf((c[6] - 0.6) / 0.4, 0, 1); soltos[c[7]].poe(c[0], c[1], c[2], c[12] * (1 - some * 0.85), "bate" if bate else "voa", c[6], c[8], 10.0 if not bate and c[6] < 0.14 else roundf(some * 6), c[9]); i -= 1
+	for M in soltos: M.fim()
+	# elites: anel no chão e vida em cima
+	for a in aneis.size(): aneis[a].visible = false
+	var q := 0
+	for e in r.elites:
+		if r.mhp[e] <= 0: continue
+		if q < aneis.size(): var a: Node3D = aneis[q]; q += 1; a.visible = true; a.position = Vector3(r.mx[e], 0.05, r.mz[e]); a.scale = Vector3.ONE * (1 + sin(r.t * 6) * 0.08)
+		if r.mz[e] > -42 and not r.mpast[e] and not (r.chefe and absf(r.mz[e] - r.mz[0]) < 4): hud.rotulo("", r.mx[e], r.altura(e) + 0.25, r.mz[e], r.mhp[e], r.mmax[e])
+var mortos := [] # x, y, z, vx, vy, vz, tempo, cara, giro, rx, vr, bate, altura
+func voa_morto(i: int, f: float) -> void:
+	if r.mz[i] < -44 or mortos.size() > (30 if leve else 100): return
+	mortos.append([r.mx[i], 0.0, r.mz[i], randf_range(-3, 3) * f, randf_range(4, 8) * f * (1.2 if r.melite[i] else 1.0), randf_range(-7, -2) * f, 0.0, r.cara(i), randf_range(-1, 1), 0.0, randf_range(-9, -4), false, r.altura(i)])
+func bate_morto(i: int) -> void: mortos.append([r.mx[i], 0.0, r.mz[i], 0.0, 0.0, 0.0, 0.35, r.cara(i), 0.0, 0.0, 0.0, true, r.altura(i)])
 
 # ---------- chefe ----------
-const CHEFE := 14000.0
 var orc
-var cx := 0.0
-var cz := -34.0
-var chp := CHEFE
-var ct := 0.0
-var cflash := 0.0
+var marcaC: MeshInstance3D
+var marcaF: MeshInstance3D
+var aneis := []
+func _some_marcas() -> void: marcaC.visible = false; marcaF.visible = false; for a in aneis: a.visible = false
+func _desenha_chefe() -> void:
+	if r.chefe:
+		var h := 3.6 if r.cfinal else 2.6; var vivo: bool = r.mhp[0] > 0; var l := 2.0 if r.mflash[0] > 0 else 16.0 if r.cav or r.mfogo[0] > 0 else 17.0 if r.mfrio[0] > 0 else 0.0
+		if vivo: orc.poe(r.mx[0], 0, r.mz[0], h, "bate" if r.cbate else "anda", fposmod(r.t / 1.1, 1.0) if r.cbate else r.t * (0.33 if r.mfrio[0] > 0 else 0.95), 0, l); hud.rotulo("ch", r.mx[0], h * 1.55, r.mz[0], r.mhp[0], r.mmax[0])
+		else: orc.poe(r.mx[0], (r.cmorre - 0.4) * 4 if r.cmorre < 0.4 else 0.0, r.mz[0], h, "morrer", clampf((1.6 - r.cmorre) / 1.2, 0, 1))
+	orc.fim(); var av = r.cav; marcaC.visible = av != null and not av.faixa; marcaF.visible = av != null and av.faixa
+	if av:
+		var k: float = 1 - av.t / av.t0; var c := Color(1, 0.12, 0.12, 0.25 + 0.35 * k + (sin(r.t * 40) * 0.15 if av.t < 0.4 else 0.0)); var o := marcaF if av.faixa else marcaC; o.material_override.set_shader_parameter("cor", c)
+		if av.faixa: o.position = Vector3(av.lado * r.LADO, 0.06, SZ - 1); o.scale = Vector3(1.7 if av.lado else 3.0, 1, 4.5)
+		else: o.position = Vector3(av.x, 0.06, SZ); o.scale = Vector3.ONE * av.r * (0.7 + 0.3 * k)
 
-func fere_chefe(q: float) -> void:
-	chp -= q; cflash = 0.07
-	if chp <= 0: ct = 0; shake = 1.2; lascas(cx, 2, cz, VERM, 90, 2); lascas(cx, 2, cz, AMAR, 50, 2); for i in 6: solta("exM" if i % 2 else "exG", cx + randf_range(-2, 2), randf_range(1, 4), cz, randf_range(1.8, 3.4), randf_range(0.4, 0.8))
+# ---------- exército ----------
+var tropas := {}
+var canhoes := []
+func _tropa(k: String): 
+	if not tropas.has(k): tropas[k] = Personagens.Multidao.new(self, k, false, true, 70)
+	return tropas[k]
+func _desenha_exercito(ws: float) -> void:
+	var G = _tropa(r.heroi); var anda: bool = ws > 0 or absf(r.alvoX - r.squadX) > 0.25; var furia: bool = r.furiaT > 0; var raio: float = r.raio * r.lados()
+	for i in r.unid.size(): # o primeiro é o herói, maior; as tropas são do tipo dele
+		var h: float = r.uh[i]; var f := i * 0.37; var g := maxf(0, r.ug[i]) * 8; G.poe(r.ux[i], 0, r.uz[i], h if i else h * 1.3, "anda" if anda else "bate", r.t * 1.4 + f if anda else fposmod(r.t * 1.3 + f, 1.0), PI - 0.2, 19.0 if furia and g < 1 else floorf(g))
+	if r.estado == "jogo": # aliados ao lado e atrás do exército
+		var zA := SZ + raio * 0.5 + 0.9; var dir := -1 if r.squadX > 0 else 1; var q := 0; var fx: bool = r.faixa != 0
+		for x in [["mago", "maga"], ["lanceiro", "lanceiro"]]: for i in r.aliados[x[0]]:
+			var af: float = r.aliF[x[0]]; var px: float = r.squadX + dir * (minf(raio, 1.9) + 0.75) * (1 if fx or q % 2 == 0 else -1); var pz := zA + (q if fx else q / 2) * 1.1; q += 1
+			_tropa(x[1]).poe(px, 0, pz, 1.55, "anda" if ws else "bate" if af > 0 else "para", r.t * 1.4 if ws else 1 - af / 0.5 if af > 0 else r.t * 0.5 + i * 0.3, PI)
+	for i in 3:
+		var c: Node3D = canhoes[i]; c.visible = r.estado == "jogo" and i < r.aliados.canhao
+		if c.visible: c.position = Vector3(r.squadX + (i - (r.aliados.canhao - 1) / 2.0) * 1.4, 0, minf(SZ + raio + 1.5, SZ + 3.3) + maxf(0, r.aliF.canhao) * 0.8)
+	for k in tropas: tropas[k].fim()
 
-func passo_chefe(dt: float) -> void:
-	var para := SZ - raio * lados() - 1.4; cflash -= dt; var l := 3 if cflash > 0 else 0
-	if chp <= 0:
-		ct += dt / 1.6; orc.poe(cx, 0, cz, 3.6, "morrer", minf(1, ct)); if ct > 1.4: chp = CHEFE; cz = -55
-	elif cz < para: cz = minf(para, cz + VEL * dt); orc.poe(cx, 0, cz, 3.6, "anda", t * 0.95, 0, l)
-	else:
-		var a := fposmod(t / 1.1, 1.0); if a < ct: lascas(squadX, 0.6, SZ - raio, AZUL, 10); shake = 0.5
-		ct = a; orc.poe(cx, 0, cz, 3.6, "bate", a, 0, l)
-	if chp > 0: cx += (clampf(squadX, -1.2, 1.2) - cx) * minf(1, dt * 1.2)
-	orc.fim()
+# ---------- tiros ----------
+var tiros: MultiMesh
+var rastros: MultiMesh
+var mtiro: ShaderMaterial
+var tbuf := PackedFloat32Array()
+var corBase := Color("6fb8ff")
+const COR_TIRO := [Color.WHITE, Color("ff7a1f"), Color("8fe9ff"), Color("fff27a"), Color("7dff8a"), Color("ff5c74")]
+func _desenha_tiros() -> void:
+	var n: int = r.nt; tiros.visible_instance_count = n; rastros.visible_instance_count = n; if n == 0: return
+	var o := 0; var cc := cos(-1.2); var ss := sin(-1.2)
+	for i in n:
+		var ceu: bool = r.talvo[i] >= 0; var c := 1.0; var q := 0.0; if not ceu and r.tvx[i]: var a := atan2(-r.tvx[i], -r.tvz[i]); c = cos(a); q = sin(a)
+		tbuf[o] = c; tbuf[o + 2] = q; tbuf[o + 3] = r.tx[i]; tbuf[o + 5] = cc if ceu else 1.0; tbuf[o + 6] = -ss if ceu else 0.0; tbuf[o + 7] = r.ty[i] if ceu else 0.6; tbuf[o + 8] = -q; tbuf[o + 9] = ss if ceu else 0.0; tbuf[o + 10] = cc if ceu else c; tbuf[o + 11] = r.tz[i]
+		var k: Color = COR_TIRO[r.tcor[i]] if r.tcor[i] else corBase; tbuf[o + 12] = k.r; tbuf[o + 13] = k.g; tbuf[o + 14] = k.b; o += 16
+	tiros.buffer = tbuf; rastros.buffer = tbuf
 
-# ---------- mortos voando, lascas e explosões ----------
-const VERM := Color("ff3d5a")
-const AZUL := Color("2f7bff")
-const AMAR := Color("ffd23f")
-var soltos := []
-var mortos := [] # x, y, z, vx, vy, vz, tempo, tipo, giro, rx, vr, bate
-var lasc := []
-var lmm: MultiMesh
-var lbuf := PackedFloat32Array()
-var fx := []
+# ataque especial do herói
+func _desenha_especiais() -> void:
+	for e in r.espec:
+		if not e.no:
+			var F: Array = {besteiro = [Vector2(3.4, 1.1), "ffe14a", 0.0], maga = [Vector2(2.0, 1.0), "8fe9ff", 0.0], artilheira = [Vector2(1.9, 1.3), "5b6390", 0.0], cacador = [Vector2(2.5, 2.5), "ff9a3d", 14.0]}[e.tipo]
+			var m := ShaderMaterial.new(); m.shader = load("res://jogo/sombreadores/tiro.gdshader"); m.set_shader_parameter("tex", Cenario.img_tiro(e.tipo)); var c := Color(F[1]); m.set_shader_parameter("cor", Vector3(c.r, c.g, c.b)); m.set_shader_parameter("gira", F[2]); e.no = Objetos.peca(_placa(F[0].x, F[0].y, Basis(Vector3.RIGHT, -PI / 2 + 0.6) * Basis(Vector3.BACK, PI / 2), Vector3.ZERO), m); add_child(e.no)
+		e.no.position = Vector3(e.x, e.y, e.z); if e.tipo == "maga" or e.tipo == "artilheira": e.no.rotation.y = atan2(-(e.x0 - r.squadX), 25)
+		if e.tipo == "besteiro" and randf() < 0.7: burst(e.x + randf_range(-0.3, 0.3), 0.8, e.z + 1.5, Color("ffe14a"), 1, 0.4)
+func larga_especial(e) -> void: e.no.queue_free(); e.no = null
 
+# ---------- portões, prêmios e obstáculos ----------
+var livres := []
+var caindo := [] # nó, tempo, lado, forma, x, já bateu
+var barris: MultiMesh
+var raioM: MeshInstance3D
+func larga(no: Node3D) -> void: no.visible = false; livres.append(no)
+func pinta(p) -> void: Objetos.pinta(p.no, p.txt, p.cor)
+func _placa_de(p) -> Node3D:
+	if not p.no: p.no = livres.pop_back() if livres.size() else null
+	if not p.no: p.no = Objetos.painel(); add_child(p.no); Objetos.pinta(p.no, p.txt, p.cor)
+	elif not p.no.visible: p.no.visible = true; Objetos.pinta(p.no, p.txt, p.cor)
+	return p.no
+func cai(o) -> void: if o.no: caindo.append([o.no, 0.0, signf(o.x), o.forma, o.x, false]); o.no = null
+func _desenha_laterais(dt: float, ws: float) -> void:
+	for p in r.portoes: if p.z > -60: var o := _placa_de(p); o.position = Vector3(p.x, 0.85, p.z); o.scale = Vector3.ONE * (1 + maxf(0, p.pop) * 0.2)
+	if r.premio: var p = r.premio; var o := _placa_de(p); o.position = Vector3(p.x, p.y + (0.0 if p.solto else sin(r.t * 3) * 0.12), p.z); o.scale = Vector3.ONE * 1.1
+	for p in r.dupla: var o := _placa_de(p); o.position = Vector3(p.x, 1 + sin(r.t * 5 + p.x) * 0.08, p.z); o.scale = Vector3.ONE * 1.05
+	for o in r.obst:
+		if o.hp <= 0: continue
+		if not o.no: o.no = Objetos.obstaculo(o.forma); add_child(o.no)
+		o.no.position = Vector3(o.x + (randf_range(-0.05, 0.05) if o.treme > 0 else 0.0), 0, o.z); var k: float = o.hp / o.total
+		if o.forma != "gaiola": for q in 3: o.no.get_node("racha%d" % q).visible = k < 0.75 - q * 0.25
+		hud.rotulo("corra" if o.prazo > 0 and o.prazo < 6 else "ob", o.x, 1.1, o.z + 1.6, o.hp, o.total); if o.prazo > 0: hud.rotulo("tp", o.x, 2.9, o.z + 1.2, o.prazo, 17)
+	var i := caindo.size() - 1
+	while i >= 0:
+		var c: Array = caindo[i]; var m: Node3D = c[0]; c[1] += dt * 1.6; m.position.z += ws * dt; var fim: bool = c[1] >= 1.5
+		if c[3] == "tronco":
+			m.rotation.z = c[2] * minf(1, c[1] * c[1] * 1.6) * 1.5; m.position.y = -(c[1] - 1.1) * 5 if c[1] > 1.1 else 0.3
+			if c[1] > 0.79 and not c[5]: c[5] = true; shake = maxf(shake, 0.6); burst(c[4] - c[2] * 2.5, 0.5, m.position.z, r.MADE, 20, 1.2)
+		else: var k := minf(1, c[1] * 1.6); m.scale = Vector3(1 + k * 0.25, 1 - k * 0.95, 1 + k * 0.25); fim = k >= 1
+		if fim: m.queue_free(); caindo.remove_at(i)
+		i -= 1
+
+# ---------- montagem ----------
 func _lista(malha: Mesh, q: int) -> MultiMesh:
-	var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.mesh = malha; m.instance_count = q; m.visible_instance_count = 0; m.custom_aabb = AABB(Vector3(-500, -500, -500), Vector3(1000, 1000, 1000))
+	var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.mesh = malha; m.instance_count = q; m.visible_instance_count = 0; m.custom_aabb = TODO
 	var o := MultiMeshInstance3D.new(); o.multimesh = m; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(o); return m
-
-func _efeitos() -> void:
-	for a in [tx, tz, tf, tv]: a.resize(MAXT)
-	tid.resize(MAXT); tbuf.resize(MAXT * 16); var cor := Color("6fb8ff")
-	for i in MAXT: var o := i * 16; tbuf[o] = 1; tbuf[o + 5] = 1; tbuf[o + 10] = 1; tbuf[o + 7] = 0.6; tbuf[o + 12] = cor.r; tbuf[o + 13] = cor.g; tbuf[o + 14] = cor.b; tbuf[o + 15] = 1
-	var f := Cenario.img("flecha"); tiros = _lista(_placa(0.85, 0.85 / Cenario.aspecto("flecha"), Basis(Vector3.RIGHT, -PI / 2 + 0.5) * Basis(Vector3.BACK, PI / 2), Vector3.ZERO), MAXT)
-	var m := ShaderMaterial.new(); m.shader = load("res://jogo/sombreadores/tiro.gdshader"); m.set_shader_parameter("tex", f); tiros.mesh.surface_set_material(0, m)
-	rastros = _lista(_placa(0.09, 2.2, Basis(Vector3.RIGHT, -PI / 2), Vector3(0, 0, 1.3)), MAXT)
-	var r := StandardMaterial3D.new(); r.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; r.vertex_color_use_as_albedo = true; r.vertex_color_is_srgb = true; r.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; r.albedo_color.a = 0.55; r.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED; rastros.mesh.surface_set_material(0, r)
-	var b := BoxMesh.new(); b.size = Vector3.ONE * 0.16; var l := StandardMaterial3D.new(); l.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; l.vertex_color_use_as_albedo = true; l.vertex_color_is_srgb = true; b.material = l; lmm = _lista(b, 400); lbuf.resize(400 * 16)
-	for i in 40:
-		var s := Sprite3D.new(); s.billboard = BaseMaterial3D.BILLBOARD_ENABLED; s.render_priority = 5; s.shaded = false; s.visible = false; add_child(s); fx.append([s, 0.0, 1.0, 1.0])
-	for k in ["exP", "exM", "exG", "brilho"]: Cenario.img(k)
-
+func _liso(cor := Color.WHITE, instancia := false) -> StandardMaterial3D:
+	var l := StandardMaterial3D.new(); l.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; l.albedo_color = cor; l.vertex_color_use_as_albedo = instancia; l.vertex_color_is_srgb = instancia; l.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if cor.a < 1: l.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; l.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	return l
 func _placa(w: float, h: float, b: Basis, p: Vector3) -> ArrayMesh:
 	var q := QuadMesh.new(); q.size = Vector2(w, h); var A := q.surface_get_arrays(0); var v: PackedVector3Array = A[Mesh.ARRAY_VERTEX]
 	for i in v.size(): v[i] = b * v[i] + p
 	A[Mesh.ARRAY_VERTEX] = v; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A); return m
+func _monta_objetos() -> void:
+	barris = _lista(Objetos.malha("barril"), 40); for i in 40: barris.set_instance_color(i, Color.WHITE)
+	for i in 3: var c := Objetos.peca(Objetos.malha("canhao")); c.scale = Vector3.ONE * 0.72; c.visible = false; add_child(c); canhoes.append(c)
+	marcaC = Objetos.marca(Color.RED); marcaF = Objetos.marca(Color.RED, -1); add_child(marcaC); add_child(marcaF); for i in 10: var a := Objetos.marca(Color(1, 0.24, 0.24, 0.85), 0.75); add_child(a); aneis.append(a)
+	_some_marcas(); var P := [[-0.3, 0], [0.5, 3.4], [-0.1, 3.4], [0.7, 7], [-0.5, 7], [-1, 2.7], [-0.35, 2.7]]; var v := PackedVector2Array(); for p in P: v.append(Vector2(p[0], p[1]))
+	var A := []; A.resize(Mesh.ARRAY_MAX); var v3 := PackedVector3Array(); for p in v: v3.append(Vector3(p.x, p.y, 0))
+	A[Mesh.ARRAY_VERTEX] = v3; A[Mesh.ARRAY_INDEX] = Geometry2D.triangulate_polygon(v); var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A); raioM = Objetos.peca(m, _liso(Color(1, 0.95, 0.48, 0.99))); raioM.visible = false; add_child(raioM)
+func raio(x: float, z: float) -> void: raioM.position = Vector3(x, 0, z); raioM.visible = true; raioM.material_override.albedo_color.a = 0.99
 
-func lascas(x: float, y: float, z: float, c: Color, q: int, forca := 1.0) -> void:
-	for i in q: if lasc.size() < 400: lasc.append([x, y, z, randf_range(-4, 4) * forca, randf_range(3, 8) * forca, randf_range(-4, 4) * forca, randf_range(0.4, 0.8), c])
-
-func solta(k: String, x: float, y: float, z: float, s: float, vida: float) -> void:
+var lasc := []
+var lmm: MultiMesh
+var lbuf := PackedFloat32Array()
+var fx := [] # figura, vida, vida total, tamanho, sobe, cresce
+func _monta_efeitos() -> void:
+	tbuf.resize(Regras.MAXT * 16); for i in Regras.MAXT: tbuf[i * 16 + 15] = 1
+	var b := Basis(Vector3.RIGHT, -PI / 2 + 0.5) * Basis(Vector3.BACK, PI / 2); tiros = _lista(_placa(0.85, 0.42, b, Vector3.ZERO), Regras.MAXT); mtiro = ShaderMaterial.new(); mtiro.shader = load("res://jogo/sombreadores/tiro.gdshader"); mtiro.set_shader_parameter("tex", Cenario.img_tiro("besteiro")); tiros.mesh.surface_set_material(0, mtiro)
+	rastros = _lista(_placa(0.09, 2.2, Basis(Vector3.RIGHT, -PI / 2), Vector3(0, 0, 1.3)), Regras.MAXT); rastros.mesh.surface_set_material(0, _liso(Color(1, 1, 1, 0.55), true))
+	var c := BoxMesh.new(); c.size = Vector3.ONE * 0.16; c.material = _liso(Color.WHITE, true); lmm = _lista(c, 400); lbuf.resize(400 * 16)
+	for i in 50: var o := Sprite3D.new(); o.billboard = BaseMaterial3D.BILLBOARD_ENABLED; o.render_priority = 5; o.shaded = false; o.visible = false; add_child(o); fx.append([o, 0.0, 1.0, 1.0, 0.0, 0.6])
+func burst(x: float, y: float, z: float, c: Color, q: int, f := 1.0) -> void:
+	if leve: q = ceili(q / 3.0)
+	for i in q: if lasc.size() < 400: lasc.append([x, y, z, randf_range(-4, 4) * f, randf_range(3, 8) * f, randf_range(-4, 4) * f, randf_range(0.4, 0.8), c])
+func sfx(k: String, x: float, y: float, z: float, t := 1.0, vida := 0.35, vy := 0.0, cresce := 0.6) -> void:
 	for f in fx:
 		if f[1] > 0: continue
-		var o: Sprite3D = f[0]; o.texture = Cenario.img(k); o.position = Vector3(x, y, z); o.visible = true; f[1] = vida; f[2] = vida; f[3] = s / o.texture.get_height(); return
-
-func passo_efeitos(dt: float) -> void:
-	var i := mortos.size() - 1
+		var o: Sprite3D = f[0]; o.texture = Cenario.img(k); o.position = Vector3(x, y, z); o.visible = true; f[1] = vida; f[2] = vida; f[3] = t / o.texture.get_height(); f[4] = vy; f[5] = cresce; o.pixel_size = f[3]; return
+func _efeitos(dt: float, ws: float) -> void:
+	var i := lasc.size() - 1; var q := 0
 	while i >= 0:
-		var c: Array = mortos[i]; var bate: bool = c[11]; c[6] += dt / (0.45 if bate else 0.75)
-		if c[6] > 1:
-			if bate: solta("exP", c[0], 0.7, c[2], 1, 0.25)
-			mortos[i] = mortos[-1]; mortos.pop_back(); i -= 1; continue
-		c[2] += c[5] * dt
-		if not bate:
-			c[0] += c[3] * dt; c[1] = maxf(0, c[1] + c[4] * dt); c[4] -= 19 * dt; c[9] += c[10] * dt
-			if c[1] <= 0 and c[6] > 0.3: c[10] = 0.0; c[9] = -1.5; c[5] *= 0.8; c[3] *= 0.8
-		var some := 0.0 if bate else clampf((c[6] - 0.6) / 0.4, 0, 1)
-		soltos[c[7]].poe(c[0], c[1], c[2], ALTURA[c[7]] * (1 - some * 0.85), "bate" if bate else "voa", c[6], c[8], 10 if not bate and c[6] < 0.14 else roundf(some * 6), c[9]); i -= 1
-	for s in soltos: s.fim()
-	i = lasc.size() - 1; var q := 0
-	while i >= 0:
-		var p: Array = lasc[i]; p[6] -= dt
-		if p[6] <= 0: lasc[i] = lasc[-1]; lasc.pop_back(); i -= 1; continue
-		p[4] -= 20 * dt; p[0] += p[3] * dt; p[1] = maxf(0.08, p[1] + p[4] * dt); p[2] += p[5] * dt; i -= 1
+		var p: Array = lasc[i]; p[6] -= dt; if p[6] <= 0: lasc[i] = lasc[-1]; lasc.pop_back(); i -= 1; continue
+		p[4] -= 20 * dt; p[0] += p[3] * dt; p[1] = maxf(0.08, p[1] + p[4] * dt); p[2] += (p[5] + ws) * dt; i -= 1
 	for p in lasc:
 		var b := Basis.from_euler(Vector3(p[6] * 9, p[6] * 7, 0)).scaled(Vector3.ONE * (p[6] / 0.8)); var o := q * 16; q += 1; var c: Color = p[7]
 		lbuf[o] = b.x.x; lbuf[o + 1] = b.y.x; lbuf[o + 2] = b.z.x; lbuf[o + 3] = p[0]; lbuf[o + 4] = b.x.y; lbuf[o + 5] = b.y.y; lbuf[o + 6] = b.z.y; lbuf[o + 7] = p[1]; lbuf[o + 8] = b.x.z; lbuf[o + 9] = b.y.z; lbuf[o + 10] = b.z.z; lbuf[o + 11] = p[2]; lbuf[o + 12] = c.r; lbuf[o + 13] = c.g; lbuf[o + 14] = c.b; lbuf[o + 15] = 1
@@ -308,57 +333,34 @@ func passo_efeitos(dt: float) -> void:
 	for f in fx:
 		if f[1] <= 0: continue
 		f[1] -= dt; var o: Sprite3D = f[0]; if f[1] <= 0: o.visible = false; continue
-		o.pixel_size = f[3] * (1 + 0.6 * (1 - f[1] / f[2])); o.modulate.a = minf(1, f[1] / f[2] * 2.2)
+		o.pixel_size = f[3] * (1 + f[5] * (1 - f[1] / f[2])); o.modulate.a = minf(1, f[1] / f[2] * 2.2); o.position.y += f[4] * dt; o.position.z += ws * dt
+	if raioM.visible: var a: float = raioM.material_override.albedo_color.a - dt * 4; raioM.material_override.albedo_color.a = a; raioM.visible = a > 0
 
 # ---------- quadro ----------
 var ultimo := 0
-var contas := 0.0 # ms gastos nas contas deste quadro
-
+func _camera() -> void: var k := 0.0 if leve else shake * 0.6; cam.position = Vector3(r.squadX * 0.55 + (randf() - 0.5) * k, 12.5 + (randf() - 0.5) * k, 13.5); cam.look_at_from_position(cam.position, Vector3(r.squadX * 0.5, 0, -5.5))
 func _process(_d: float) -> void:
-	var agora := Time.get_ticks_usec(); var ms := (agora - ultimo) / 1000.0; ultimo = agora
-	if ms > 0 and ms < 1000: mede(ms)
-	var dt := minf(0.05, ms / 1000.0); t += dt; RenderingServer.global_shader_parameter_set("tempo", t)
-	passo_exercito(dt); passo_horda(dt); passo_chefe(dt); passo_tiros(dt); passo_efeitos(dt)
-	for m in perto: m.avanca(mz); m.manda()
-	for m in longe: m.avanca(mz); m.manda()
-	shake = maxf(0, shake - dt * 2.5); var s := shake * 0.6
-	cam.position = Vector3(squadX * 0.55 + (randf() - 0.5) * s, 12.5 + (randf() - 0.5) * s, 13.5); cam.look_at(Vector3(squadX * 0.5, 0, -5.5))
-	cen.anda(dt, 0, cam.position); painel.segue(self, dt)
-	contas = (Time.get_ticks_usec() - agora) / 1000.0
+	var agora := Time.get_ticks_usec(); var ms := (agora - ultimo) / 1000.0; ultimo = agora; if not telas or not telas.aberto or r.estado == "menu" or r.pausado or r.escolhendo: return
+	if OS.has_feature("movie"): ms = 50
+	_mede(ms); quadro(minf(0.066, ms / 1000))
+func quadro(real: float) -> void:
+	if r.lento > 0: r.lento -= real; r.ritmo = 0.22
+	var dt: float = real * r.ritmo; r.ritmo = minf(1, r.ritmo + real * 2.5)
+	if r.estado == "jogo":
+		var p := ceili(dt / 0.034); for i in p: if r.estado == "jogo": r.passo(dt / p)
+	else: r.t += dt
+	desenha(dt); som_.ritmo(r.perigo); if r.estado == "jogo" and r.lento <= 0: r.oferece()
+func desenha(dt: float) -> void:
+	RenderingServer.global_shader_parameter_set("tempo", r.t); var ws: float = r.CORRE if r.corre > 0 and r.estado == "jogo" else 0.0
+	shake = maxf(0, shake - dt * 2.5); _camera(); cen.anda(dt, ws * dt, cam.position); _desenha_exercito(ws); _desenha_horda(dt, ws); _desenha_chefe(); _desenha_laterais(dt, ws); _desenha_tiros(); _desenha_especiais(); _efeitos(dt, ws); hud.segue(dt)
 
-func _unhandled_input(e: InputEvent) -> void:
-	var x := 0.0
-	if e is InputEventScreenDrag and e.index == 0: x = e.relative.x
-	elif e is InputEventMouseMotion and e.button_mask & 1: x = e.relative.x
-	if x: alvoX = clampf(alvoX + x / minf(get_viewport().get_visible_rect().size.x, 520) * 14, -LADO, LADO)
-
-# ---------- medida ----------
-var janela := [] # [ms do quadro, ms das contas]
-var janT := 0.0
-var medida := -1 # tamanho que está sendo medido
-var medT := 0.0
-var medQ := PackedFloat32Array()
-var medC := 0.0
-var medG := 0.0
-var tabela := []
-
-func placa_video() -> float: return RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid())
-
-func mede(ms: float) -> void:
-	janela.append(ms); janT += ms
-	if janT >= 1000:
-		painel.quadros(janela.size() * 1000.0 / janT, janela.max(), contas, placa_video(), total); janela.clear(); janT = 0
-	if medida < 0: return
-	medT += ms / 1000.0; if medT < 1.5: return # espera a horda nova assentar
-	medQ.append(ms); medC += contas; medG += placa_video()
-	if medT < 7.5: return
-	medQ.sort(); var q := medQ.size(); var soma := 0.0; for v in medQ: soma += v
-	tabela.append({horda = TAMANHOS[medida], fps = q * 1000.0 / soma, pior = medQ[int(q * 0.99)], contas = medC / q, video = medG / q}); proxima()
-
-func comeca_medida() -> void:
-	tabela.clear(); medida = -1; squadX = 0; alvoX = 0; RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true); proxima()
-
-func proxima() -> void:
-	medida += 1; medT = 0; medQ.clear(); medC = 0; medG = 0
-	if medida >= TAMANHOS.size() or (tabela.size() and tabela[-1].fps < 20): medida = -1; horda(900); painel.resultado(tabela); return
-	horda(TAMANHOS[medida]); painel.medindo(medida, TAMANHOS.size())
+# Mostra os quadros por segundo e, se o celular não acompanha, baixa a nitidez um degrau por vez.
+var mq := 0
+var msoma := 0.0
+var mpior := 0.0
+var ruins := 0
+func _mede(ms: float) -> void:
+	if ms > 500: return
+	mq += 1; msoma += ms; mpior = maxf(mpior, ms); if msoma < 1500: return
+	var m := msoma / mq; hud.fps.text = "%d quadros/s, pior %d ms" % [roundi(1000 / m), roundi(mpior)]; mq = 0; msoma = 0; mpior = 0; ruins = ruins + 1 if m > 20 else 0; var V := get_viewport()
+	if ruins > 1 and V.scaling_3d_scale > 0.6: ruins = 0; V.scaling_3d_scale -= 0.15; _tela()

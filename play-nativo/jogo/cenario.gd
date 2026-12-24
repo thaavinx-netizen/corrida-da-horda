@@ -11,8 +11,13 @@ var matas := []
 var camadas := {}
 var sombras: MultiMesh
 var ultimoX := INF
+var ceu := ShaderMaterial.new()
+var mchao: ShaderMaterial
+var horiz: ShaderMaterial
+var andou := 0.0
 
 static func img(k: String) -> Texture2D: return load("res://jogo/img/%s.webp" % k)
+static func img_tiro(h: String) -> Texture2D: return load("res://jogo/img/tiro_%s.png" % h)
 static func aspecto(k: String) -> float: var t := img(k); return float(t.get_width()) / t.get_height()
 
 func chapado(cor: Color, tex: Texture2D = null, recorta := 0.0, claro := 1.0) -> ShaderMaterial:
@@ -28,19 +33,18 @@ func poe(malha: Mesh, mat: Material, pos: Vector3) -> MeshInstance3D:
 func plano(w: float, h: float) -> QuadMesh: var q := QuadMesh.new(); q.size = Vector2(w, h); return q
 
 func placa(k: String, h: float, pos: Vector3, ordem: int, w := 0.0) -> MeshInstance3D: # figura do céu, sem neblina
-	var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_texture = img(k); m.no_depth_test = false; m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED; m.render_priority = ordem
+	var m := ShaderMaterial.new(); m.shader = load("res://jogo/sombreadores/figura.gdshader"); m.set_shader_parameter("tex", img(k)); m.render_priority = ordem
 	return poe(plano(w if w > 0 else h * aspecto(k), h), m, pos)
 
 func _ready() -> void:
-	var ceu := ShaderMaterial.new(); ceu.shader = load("res://jogo/sombreadores/ceu.gdshader")
+	ceu.shader = load("res://jogo/sombreadores/ceu.gdshader")
 	var c := poe(plano(1, 1), ceu, Vector3.ZERO); c.custom_aabb = AABB(Vector3(-500, -500, -500), Vector3(1000, 1000, 1000))
-	var chao := plano(300, 300); chao.orientation = PlaneMesh.FACE_Y; poe(chao, chapado(SOL * Color("7cd36b")), Vector3(0, -0.03, -80))
+	var chao := plano(300, 300); chao.orientation = PlaneMesh.FACE_Y; mchao = chapado(SOL * Color("7cd36b")); poe(chao, mchao, Vector3(0, -0.03, -80))
 	var p := plano(BORDA * 2, 200); p.orientation = PlaneMesh.FACE_Y
 	pista = chapado(SOL, _pedras()); pista.set_shader_parameter("repete", Vector2(1, 200.0 / 13)); poe(p, pista, Vector3(0, 0, -80))
 	for b in [[-BORDA - 0.25, 0.5, 0.55, "a89d8e"], [BORDA + 0.25, 0.5, 0.55, "a89d8e"], [-MEIO - 0.1, 0.22, 0.3, "7f766a"], [MEIO + 0.1, 0.22, 0.3, "7f766a"]]:
 		var x := BoxMesh.new(); x.size = Vector3(b[1], b[2], 200); poe(x, chapado(Color(b[3])), Vector3(b[0], b[2] / 2, -80))
-	var w := 120.0; var h := w / aspecto("horiz"); placa("horiz", h, Vector3(0, h * 0.28, -150), -2, w)
+	var w := 120.0; var h := w / aspecto("horiz"); horiz = placa("horiz", h, Vector3(0, h * 0.28, -150), -2, w).material_override
 	var i := 0
 	for k in [["n1", 12], ["n2", 9], ["n3", 7], ["n4", 5], ["n5", 6], ["n6", 4], ["n2", 8], ["n3", 6]]:
 		nuvens.append([placa(k[0], k[1], Vector3(randf_range(-70, 70), 18 + (i * 37 % 40), -158 - i), -3), randf_range(0.4, 1.3)]); i += 1
@@ -74,9 +78,16 @@ func _mato() -> void: # um desenho por figura e um para todas as sombras
 
 func anda(dt: float, dz: float, cam: Vector3) -> void:
 	for n in nuvens: n[0].position.x += n[1] * dt; if n[0].position.x > 90: n[0].position.x = -90
+	if dz: andou = fmod(andou + dz / 13.0, 1.0); pista.set_shader_parameter("anda", -andou)
 	if dz == 0 and absf(cam.x - ultimoX) < 0.02: return
 	ultimoX = cam.x; var j := 0
 	for m in matas:
 		m.z += dz; if m.z > 16: m.z -= 131
 		camadas[m.k].set_instance_transform(m.i, Transform3D(Basis(Vector3.UP, atan2(cam.x - m.x, cam.z - m.z) * 0.85).scaled(Vector3.ONE * m.e), Vector3(m.x, 0, m.z)))
 		sombras.set_instance_transform(j, Transform3D(Basis.from_scale(Vector3(m.l * m.e, 1, m.f * m.e)), Vector3(m.x, 0, m.z))); j += 1
+
+func veste(C: Dictionary, neblina: bool) -> void:
+	var N := Color(C.nevoa); RenderingServer.global_shader_parameter_set("nevoa", Vector3(N.r, N.g, N.b)); RenderingServer.global_shader_parameter_set("longe", Vector2(30, 92) if neblina else Vector2(55, 130))
+	for i in 3: var x := Color(C.ceu[i]); ceu.set_shader_parameter(["a", "b", "c"][i], Vector3(x.r, x.g, x.b))
+	var c := SOL * Color(C.chao); mchao.set_shader_parameter("cor", Vector3(c.r, c.g, c.b)); c = SOL * Color(C.pista); pista.set_shader_parameter("cor", Vector3(c.r, c.g, c.b))
+	horiz.set_shader_parameter("tom", C.tom); for k in camadas: camadas[k].mesh.material.set_shader_parameter("tom", C.tom)

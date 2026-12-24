@@ -1,10 +1,10 @@
-// Passa os personagens (site/play/bonecos.js) e as imagens (imagens.js) para arquivos que o Godot lê.
+// Passa os personagens (bonecos.js, ao lado) e as imagens (imagens.js) para arquivos que o Godot lê.
 // Uso: NODE_PATH=/opt/node22/lib/node_modules node play-nativo/ferramentas/exporta.cjs
 // Rode de novo quando o visual mudar lá. Cada personagem vira dados/<nome>.bin (ver personagens.gd) e uma linha em elenco.json.
 const { chromium } = require('playwright'), fs = require('fs'), zlib = require('zlib'), path = require('path');
 const raiz = path.resolve(__dirname, '../..'), play = f => fs.readFileSync(path.join(raiz, 'site/play', f), 'utf8'), saida = path.join(__dirname, '../jogo');
 const troca = (s, a, b) => { if (!s.includes(a)) throw new Error('bonecos.js mudou, não achei: ' + a); return s.replace(a, b); };
-let bon = play('bonecos.js');
+let bon = fs.readFileSync(path.join(__dirname, 'bonecos.js'), 'utf8'); // cópia do site/play com a Artilheira e o Caçador, que só existem no app nativo
 bon = troca(bon, 'M = molde(id, true), S', "M = molde(id, id !== 'orc'), S"); // o chefe é um só: malha completa
 bon = troca(bon, 'para: 20 }', 'para: 20, morrer: 30 }');
 bon = troca(bon, "c === 'bate' || c === 'voa'", "c === 'bate' || c === 'voa' || c === 'morrer'");
@@ -12,7 +12,7 @@ bon = troca(bon, 'return { mesh, n: 0,', 'return { M, clipes, D, L, N, T, alto, 
 (async () => {
   const b = await chromium.launch(), p = await b.newPage(); p.on('pageerror', e => { throw e; });
   await p.setContent('<canvas></canvas>'); await p.addScriptTag({ content: play('lib/three.min.js') }); await p.addScriptTag({ content: bon + ';window.BONECOS=BONECOS' });
-  const quem = { goblin: 'm', esqueleto: 'm', xama: 'm', ciclope: 'm', escudeiro: 'm', corredor: 'm', bombardeiro: 'm', elite: 'm', besteiro: 'h', maga: 'h', cavaleiro: 'h', barbaro: 'h', lanceiro: 'h', orc: 'c' };
+  const quem = { goblin: 'm', esqueleto: 'm', xama: 'm', ciclope: 'm', escudeiro: 'm', corredor: 'm', bombardeiro: 'm', elite: 'm', besteiro: 'h', maga: 'h', artilheira: 'h', cacador: 'h', lanceiro: 'h', orc: 'c' };
   const nomes = { m: ['anda', 'bate', 'voa'], h: ['anda', 'bate', 'para'], c: ['anda', 'bate', 'para', 'morrer'] }, elenco = {};
   for (const id in quem) {
     const r = await p.evaluate(([id, cl]) => {

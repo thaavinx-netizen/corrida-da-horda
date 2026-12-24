@@ -15,8 +15,8 @@ void quadros(vec4 d, out int a, out int b, out float m) {
 	else { f = clamp(d.x, 0.0, 1.0) * (n - 1.0); a = int(f); b = min(a + 1, int(n) - 1); }
 	m = f - float(a); a += int(d.y); b += int(d.y);
 }
-// brilho: 0 a 15 aceso (levou tiro); de 16 em diante, tons próprios
-vec3 acende(float w) {
-	float k = floor(w / 16.0);
-	return k < 16.0 ? vec3(k / 15.0) : k < 17.0 ? vec3(0.35, 0.12, 0.0) : vec3(0.0, 0.2, 0.5);
+// brilho: 0 a 15 aceso (levou tiro); depois fogo, gelo, bomba piscando e fúria
+vec3 acende(vec4 d) {
+	float k = floor(d.w / 16.0);
+	return k < 16.0 ? vec3(k / 15.0) : k < 17.0 ? vec3(0.35, 0.12, 0.0) : k < 18.0 ? vec3(0.0, 0.2, 0.5) : k < 19.0 ? max(0.0, sin(tempo * 9.0 + d.x * 6.0)) * vec3(0.35, 0.12, 0.0) : vec3(0.18, 0.04, 0.0);
 }

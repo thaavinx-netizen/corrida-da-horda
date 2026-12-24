@@ -17,8 +17,14 @@ kill $S; python3 -m http.server 8099 -d servidor >/dev/null 2>&1 & S=$!; sleep 1
 adb logcat -c; adb shell input keyevent HOME; sleep 22; adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 confere "baixa a versao nova com o jogo aberto" "ATUALIZA baixou 2" 40; sleep 6; foto 2-aviso; tudo aviso
 L=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); W=${L%x*}
-adb logcat -c; for y in 14 15 16 17 18 19; do adb shell input tap $((W/2)) $((W*y*10/390 + 0)); sleep 0.3; done
+adb logcat -c; for y in 20 30 40 50; do adb shell input tap $((W/2)) $((W*y/390)); sleep 0.3; done
 confere "o botao reabre na versao nova" "ATUALIZA rodando versao 2 " 40; sleep 8; foto 3-nova; tudo nova
 kill $S; adb reverse --remove-all; adb shell svc wifi disable; adb shell svc data disable; sleep 4
 abre; confere "abre sem internet na versao nova" "ATUALIZA rodando versao 2 " 60; sleep 8; foto 4-offline; tudo offline
+# uma partida: toca em Jogar (perto do pé da tela), arrasta o dedo, e provas.gd (só nesta versão de teste) faz o resto
+H=${L#*x}; adb shell input tap $((W/2)) $((H-W*104/390)); confere "o botao Jogar comeca a partida" "PROVA comecou" 15
+adb shell input swipe $((W/2)) $((H*7/10)) $((W*8/10)) $((H*7/10)) 900; confere "o dedo move o exercito" "PROVA dedo move" 15; foto 5-partida; sleep 14; foto 6-partida
+confere "joga um minuto sem cair" "PROVA fim" 90; confere "mostra o resultado" "PROVA resultado" 20; foto 7-resultado
+confere "abre o compartilhar" "PARTILHA aberta" 30; sleep 5; foto 8-compartilhar; tudo partida 60
+if adb logcat -d | grep -q 'SCRIPT ERROR'; then falhas=1; diz "FALHOU erro de script: $(adb logcat -d | grep -A3 'SCRIPT ERROR' | head -8 | cut -c1-240 | tr '\n' '|')"; fi
 exit $falhas

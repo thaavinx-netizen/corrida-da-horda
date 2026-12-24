@@ -249,9 +249,9 @@
   "vLonge": 761,
   "bytes": 1507091
  },
- "cavaleiro": {
-  "n": 1934,
-  "alto": 102,
+ "artilheira": {
+  "n": 2772,
+  "alto": 147,
   "clipes": {
    "anda": {
     "f0": 0,
@@ -269,14 +269,14 @@
     "fica": false
    }
   },
-  "perto": 6906,
-  "longe": 4317,
-  "vLonge": 783,
-  "bytes": 1725730
+  "perto": 10572,
+  "longe": 6948,
+  "vLonge": 1262,
+  "bytes": 2492388
  },
- "barbaro": {
-  "n": 1818,
-  "alto": 96,
+ "cacador": {
+  "n": 2880,
+  "alto": 152,
   "clipes": {
    "anda": {
     "f0": 0,
@@ -294,10 +294,10 @@
     "fica": false
    }
   },
-  "perto": 6858,
-  "longe": 5055,
-  "vLonge": 902,
-  "bytes": 1629606
+  "perto": 6975,
+  "longe": 4374,
+  "vLonge": 818,
+  "bytes": 2550164
  },
  "lanceiro": {
   "n": 1222,

@@ -17,15 +17,29 @@ static func molde(id: String) -> Dictionary:
 	var nor := d.slice(p, p + t * 4); p += t * 4
 	var liso := d.slice(p, p + t * 4); p += t * 4
 	var cor := d.slice(p, p + n * 4); p += n * 4
-	p += n # roupa: para a loja, quando ela vier
+	var roupa := d.slice(p, p + n); p += n
 	var perto := d.slice(p, p + int(I.perto) * 4).to_int32_array(); p += int(I.perto) * 4
 	var longe := d.slice(p, p + int(I.longe) * 4).to_int32_array()
 	var vat := ImageTexture.create_from_image(Image.create_from_data(LARG, alto, false, Image.FORMAT_RGBAH, pos))
 	var cm := _material("cor", vat, nor, alto, n)
 	cm.next_pass = _material("traco", vat, liso, alto, n)
-	var r := {perto = _malha(n, cor, perto, cm), longe = _malha(n, cor, longe, cm), clipes = I.clipes}
+	var r := {perto = _malha(n, cor, perto, cm), longe = _malha(n, cor, longe, cm), clipes = I.clipes, mat = cm, n = n, cor = cor, roupa = roupa, idx = perto, veste = ""}
 	_molde[id] = r
 	return r
+
+# troca a cor da roupa: [matiz, saturação x, brilho x], ou vazio para a original
+static func veste(id: String, c: Array) -> void:
+	var M := molde(id); if M.veste == str(c): return
+	M.veste = str(c); var cor: PackedByteArray = M.cor.duplicate()
+	if c.size():
+		for i in M.n:
+			if not M.roupa[i]: continue
+			var o: int = i * 4; var x := Color8(cor[o], cor[o + 1], cor[o + 2]); var a := maxf(x.r, maxf(x.g, x.b)); var b := minf(x.r, minf(x.g, x.b)); var l := (a + b) / 2; var s := 0.0 if a == b else (a - b) / (2 - a - b) if l > 0.5 else (a - b) / (a + b)
+			s = minf(1, s * c[1]); l = minf(0.93, l * c[2]); var v := l + s * minf(l, 1 - l); x = Color.from_hsv(c[0] / 360.0, 0.0 if v == 0 else 2 * (1 - l / v), v) # HSL para HSV
+			cor[o] = x.r8; cor[o + 1] = x.g8; cor[o + 2] = x.b8
+	var A: Array = M.perto.surface_get_arrays(0); var k := PackedColorArray(); k.resize(M.n)
+	for i in M.n: k[i] = Color8(cor[i * 4], cor[i * 4 + 1], cor[i * 4 + 2], cor[i * 4 + 3])
+	A[Mesh.ARRAY_COLOR] = k; M.perto.clear_surfaces(); M.perto.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A); M.perto.surface_set_material(0, M.mat)
 
 static func _material(tipo: String, vat: Texture2D, nor: PackedByteArray, alto: int, n: int) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load("res://jogo/sombreadores/boneco_%s.gdshader" % tipo)
@@ -50,7 +64,7 @@ class Multidao extends RefCounted:
 	var mm := MultiMesh.new(); var mms: MultiMesh = null; var clipes: Dictionary
 	static var _chao: QuadMesh = null
 
-	func _init(pai: Node3D, id: String, longe := false, sombra := true, q := 32) -> void:
+	func _init(pai: Node, id: String, longe := false, sombra := true, q := 32) -> void:
 		var M = load("res://jogo/personagens.gd").molde(id); clipes = M.clipes
 		mm = _nova(pai, M.longe if longe else M.perto)
 		if sombra:
@@ -60,7 +74,7 @@ class Multidao extends RefCounted:
 			mms = _nova(pai, _chao)
 		_cresce(q)
 
-	func _nova(pai: Node3D, malha: Mesh) -> MultiMesh:
+	func _nova(pai: Node, malha: Mesh) -> MultiMesh:
 		var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_custom_data = true; m.mesh = malha; m.custom_aabb = TUDO
 		var o := MultiMeshInstance3D.new(); o.multimesh = m; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; pai.add_child(o)
 		return m
@@ -93,8 +107,20 @@ class Multidao extends RefCounted:
 		for s in n:
 			buf[o] = z[dono[s]]; o += PASSO
 
-	# w: voltas por segundo + 16 * brilho
-	func anima(s: int, w: float) -> void: buf[s * PASSO + 15] = w
+	# igual ao de cima, mas devolve quem já chegou perto e precisa da malha completa
+	func avanca_ate(z: PackedFloat32Array, limite: float) -> PackedInt32Array:
+		var r := PackedInt32Array(); var o := 11
+		for s in n:
+			var i := dono[s]; var a := z[i]; buf[o] = a; o += PASSO; if a > limite: r.append(i)
+		return r
+
+	# ritmo: voltas por segundo (o passo não pula quando muda); tom: brilho de 0 a 15 ou um dos tons do sombreador
+	func anima(s: int, ritmo: float, tom: float, tempo: float) -> void:
+		var o := s * PASSO; var antes := fmod(buf[o + 15], 16.0); if antes != ritmo: buf[o + 12] = fposmod(buf[o + 12] + tempo * (antes - ritmo), 1.0)
+		buf[o + 15] = ritmo + 16.0 * tom
+
+	func clipe(s: int, nome: String, fase: float, ritmo: float) -> void:
+		var o := s * PASSO; var C: Dictionary = clipes[nome]; buf[o + 12] = fase; buf[o + 13] = C.f0; buf[o + 14] = -C.n if C.fica else C.n; buf[o + 15] = floorf(buf[o + 15] / 16.0) * 16.0 + ritmo
 
 	func poe(x: float, y: float, z: float, h: float, clipe: String, fase: float, giro := 0.0, luz := 0.0, rx := 0.0) -> void:
 		if n >= cabe: _cresce(cabe * 2)
