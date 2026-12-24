@@ -90,7 +90,7 @@ func joga() -> void:
 	_entra()
 func continua() -> void: var m: Dictionary = s.d.meio; m.voltas = int(m.voltas) + 1; s.grava(); r.retoma_partida(m.duplicate(true)); _entra()
 func _entra() -> void:
-	telas.fecha(); get_viewport().disable_3d = false; var C: Dictionary = D.CENARIOS[r.plano.cen]; cen.veste(C, r.plano.mod == "neblina"); veste(r.heroi)
+	telas.fecha(); get_viewport().disable_3d = false; var C: Dictionary = D.CENARIOS[r.plano.cen]; cen.veste(r.plano.cen, C, r.plano.mod == "neblina", leve); veste(r.heroi)
 	for M in perto + longe + soltos: M.mm.mesh.surface_get_material(0).set_shader_parameter("tom", r.dif.luz)
 	nivel = 0; nivelMax = 0; Personagens.farda(r.heroi, 0); golpe = 0
 	mtiro.set_shader_parameter("tex", Cenario.img_tiro(r.heroi)); mtiro.set_shader_parameter("gira", 16.0 if r.heroi == "cacador" else 0.0); hud.comeca(); hud.aviso(r.modif.t, r.modif.d.to_lower(), 2.4); som_.musica(true)
@@ -391,7 +391,7 @@ func quadro(real: float) -> void:
 	desenha(dt); som_.ritmo(r.perigo); if r.estado == "jogo" and r.lento <= 0: r.oferece()
 func desenha(dt: float) -> void:
 	RenderingServer.global_shader_parameter_set("tempo", r.t); var ws: float = r.CORRE if r.corre > 0 and r.estado == "jogo" else 0.0
-	shake = maxf(0, shake - dt * 2.5); _camera(); cen.anda(dt, ws * dt, cam.position); _desenha_exercito(ws); _desenha_horda(dt, ws); _desenha_chefe(dt); _desenha_laterais(dt, ws); _desenha_tiros(); _desenha_especiais(); _efeitos(dt, ws); hud.segue(dt)
+	shake = maxf(0, shake - dt * 2.5); _camera(); cen.anda(ws * dt); _desenha_exercito(ws); _desenha_horda(dt, ws); _desenha_chefe(dt); _desenha_laterais(dt, ws); _desenha_tiros(); _desenha_especiais(); _efeitos(dt, ws); hud.segue(dt)
 
 # Mostra os quadros por segundo e, se o celular não acompanha, baixa a nitidez um degrau por vez.
 var mq := 0

@@ -56,11 +56,11 @@ const MODIF := {
 const EVENTOS := {nada = ["", ""], corrida = ["Corrida!", "eles vêm mais rápido"], elites = ["Elites!", "a linha de frente é dura"], muralha = ["Muralha!", "guerreiros na frente"], fartura = ["Fartura!", "portões valem +2"], tronco = ["Caminho fechado!", "quebre o tronco dos portões"]}
 const TURMAS := {escudos = "escudeiros protegem os de trás", corredores = "corredores furam a horda", bombas = "bombardeiros explodem ao morrer"}
 # tons: [saturação x, brilho x, matiz], só nos verdes das figuras
-const CENARIOS := {
-	campo = {t = "Campos", chao = "7cd36b", nevoa = "63b85e", ceu = ["0f6ffc", "2a9bfd", "4de3fc"], pista = "ffffff", tom = Vector3.ZERO},
-	neve = {t = "Neve", chao = "eaf4ff", nevoa = "d3e6f7", ceu = ["4f8fd0", "8fc1ea", "dff1ff"], pista = "dfe9f7", tom = Vector3(0.15, 1.75, 205)},
-	deserto = {t = "Deserto", chao = "eec983", nevoa = "e9bd78", ceu = ["f08a3c", "f7b35c", "ffe0a0"], pista = "ffe2b8", tom = Vector3(0.8, 1.25, 40)},
-	vulcao = {t = "Vulcão", chao = "4a3b40", nevoa = "6b2f2a", ceu = ["2a1020", "6d1f22", "e0572a"], pista = "b39c9c", tom = Vector3(0.5, 0.45, 8)},
+const CENARIOS := { # a ordem entra no sorteio da partida; flocos: cor e metros por segundo para cima
+	campo = {t = "Floresta", chao = "86cf4c", nevoa = "a5dc7a", ceu = ["1f86ff", "5cc2ff", "c9f2ff"]},
+	neve = {t = "Neve", chao = "f1f6ff", nevoa = "dcecff", ceu = ["3f8fe8", "8cc8f8", "e8f7ff"], flocos = ["ffffff", -1.6]},
+	deserto = {t = "Deserto", chao = "f6cf7e", nevoa = "ffd894", ceu = ["ff9a4a", "ffc46e", "ffe9b0"]},
+	vulcao = {t = "Vulcão", chao = "4a3a52", nevoa = "7a3242", ceu = ["2b1238", "7a1f3c", "ff7a3a"], flocos = ["ffb04a", 1.3]},
 }
 const TIPO_V := [1.0, 1.0, 1.6, 2.4] # vida do goblin, esqueleto, xamã e ciclope em relação à onda
 const TIPO_H := [1.2, 1.25, 1.35, 1.45]

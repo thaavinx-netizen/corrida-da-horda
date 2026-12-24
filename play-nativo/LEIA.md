@@ -11,6 +11,7 @@ O jogo refeito em Godot 4.7 (GDScript, renderizador Mobile/Vulkan). Sem WebView 
 - Cuidado no GDScript: em `if a: if b: x` numa linha, um `else` na linha de baixo pertence ao `if` de dentro.
 - `versao.json`: suba `casca` quando mudar a engine, o `project.godot`, as permissões ou a própria casca. O app pede para instalar o APK novo.
 - `ferramentas/exporta.cjs`: gera os personagens a partir de `ferramentas/bonecos.js` e as imagens de `site/play`. `ferramentas/exporta_dados.cjs`: objetos, sons e tabelas. `ferramentas/gera.sh N`: gera APK e pacote. `ferramentas/android.sh`: teste no emulador.
+- `ferramentas/cenarios.js` desenha os quatro cenários e `ferramentas/exporta_cenarios.cjs` gera `dados/cen_*.bin.gz`, `cenarios.json` e as imagens `pista_*` e `fundo_*`. No jogo, as peças ficam paradas na memória e o sombreador (`volta.gdshaderinc`) faz o cenário andar e se repetir a cada 132 m, número que também está em `cenarios.js` e `cenario.gd`.
 - `ferramentas/testes/`: `robo.gd` (vitórias por dificuldade e herói), `promete.gd` (o número das cartas contra o efeito), `partida.gd` (o jogo inteiro sem tela, à procura de erro), `foto.gd` (imagens de cada tela). O uso está no topo de cada um.
 - Publicação: workflow `play-nativo.yml`, a cada push que mexe nesta pasta.
 - Play Store: a versão da loja deve sair sem o atualizador, porque a loja não aceita app que baixa o próprio código.
