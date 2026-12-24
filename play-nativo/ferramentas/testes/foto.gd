@@ -21,6 +21,7 @@ func _roda() -> void:
 			"menu": J.s.d.rec = [54321, 0, 0, 0]; J.s.d.venceu = [1, 0, 0, 0]; J.inicio()
 			"diario": J.s.d.modo = "diario"; J.inicio()
 			"comeco": onda(1, 1); r.n = 3; r.formacao(); anda(140)
+			"campo", "neve", "deserto", "vulcao": onda(3, 60, ["besteiro", "maga", "cacador", "artilheira"][r.D.CENARIOS.keys().find(c)], "ouro", c, "", "bombas"); anda(110)
 			"meio": onda(3, 60, "maga", "ouro", "neve", "", "bombas"); anda(150)
 			"cheia": onda(7, 260, "artilheira", "ouro", "deserto", "", "corredores"); r.rp = {fogo = 1, gelo = 3, leque = 2, dupla = 3}; r.aliados = {mago = 1, lanceiro = 1, canhao = 2}; anda(230)
 			"chefe": onda(4, 120, "cacador", "ouro", "vulcao"); r.lista.clear(); J.limpa(); r.mz[0] = -9; r.cmira = 0.5; anda(30)

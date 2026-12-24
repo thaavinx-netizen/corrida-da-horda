@@ -34,5 +34,5 @@ bon = troca(bon, 'return { mesh, n: 0,', 'return { M, clipes, D, L, N, T, alto, 
     fs.writeFileSync(path.join(saida, 'dados', id + '.bin.gz'), buf); elenco[id] = r.info; console.log(id, JSON.stringify(r.info), (buf.length / 1024 | 0) + ' KB');
   }
   fs.writeFileSync(path.join(saida, 'dados/elenco.json'), JSON.stringify(elenco, null, 1)); await b.close();
-  const I = new Function(play('imagens.js') + ';return IMAGENS')(); for (const k in I) fs.writeFileSync(path.join(saida, 'img', k + '.webp'), Buffer.from(I[k].src.split(',')[1], 'base64'));
+  const I = new Function(play('imagens.js') + ';return IMAGENS')(); for (const k in I) if (!/^(c_|n\d|horiz)/.test(k)) /* mato, nuvens e fundo antigos */ fs.writeFileSync(path.join(saida, 'img', k + '.webp'), Buffer.from(I[k].src.split(',')[1], 'base64'));
 })();
