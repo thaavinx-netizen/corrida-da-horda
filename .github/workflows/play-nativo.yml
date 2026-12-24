@@ -1,0 +1,81 @@
+name: Play Hordex nativo
+on:
+  push:
+    branches: [main, claude/project-thread-3k39kj]
+    paths: ['play-nativo/**', '.github/workflows/play-nativo.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: play-nativo, cancel-in-progress: false }
+jobs:
+  gera:
+    runs-on: ubuntu-latest
+    # imagem com o Godot 4.7.2, os modelos de exportação e o SDK do Android. A chave de assinatura não passa por aqui.
+    container: barichello/godot-ci:4.7.2@sha256:cdcca31e9194fd59a68a63f4b1b9c3981716819c520cd6f7966c5d72ca7246bd
+    steps:
+      - uses: actions/checkout@v5
+      - name: Gerar APK e pacote
+        env: { HOME: /root, GODOT_ANDROID_KEYSTORE_RELEASE_PATH: /tmp/t.jks, GODOT_ANDROID_KEYSTORE_RELEASE_USER: t, GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: provisoria }
+        run: |
+          keytool -genkeypair -keystore /tmp/t.jks -storepass provisoria -keypass provisoria -alias t -keyalg RSA -validity 9999 -dname CN=provisoria
+          S=/usr/lib/android-sdk; [ -e $S/platform-tools ] || ln -s platform-tools-2 $S/platform-tools
+          bash play-nativo/ferramentas/gera.sh ${{ github.run_number }}
+          mkdir /tmp/pub && mv play-nativo/saida/*.apk play-nativo/saida/*.pck play-nativo/saida/publica.json /tmp/pub/
+          # versão de teste para o emulador: APK 1 e pacote 2, buscando num servidor local
+          echo 'http://127.0.0.1:8099/' > play-nativo/base_teste.txt
+          bash play-nativo/ferramentas/gera.sh 2 Teste; mkdir -p /tmp/emu/teste /tmp/emu/servidor /tmp/emu/vazio
+          mv play-nativo/saida/jogo-2.pck /tmp/emu/servidor/; mv play-nativo/saida/publica.json /tmp/emu/servidor/versao.json
+          bash play-nativo/ferramentas/gera.sh 1 Teste; mv play-nativo/saida/*.apk /tmp/emu/teste/; touch /tmp/emu/vazio/nada
+      - uses: actions/upload-artifact@v4
+        with: { name: pub, path: /tmp/pub }
+      - uses: actions/upload-artifact@v4
+        with: { name: emu, path: /tmp/emu }
+  emulador:
+    needs: gera
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with: { name: emu }
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          cores: 4
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: bash play-nativo/ferramentas/android.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: fotos, path: fotos }
+  publica:
+    needs: emulador
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with: { name: pub, path: pub }
+      - name: Assinar
+        env: { KEYSTORE_PASSWORD: '${{ secrets.KEYSTORE_PASSWORD }}' }
+        run: |
+          test -n "$KEYSTORE_PASSWORD" || { echo "::error::Falta o segredo KEYSTORE_PASSWORD"; exit 1; }
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in app/horda.jks.enc -out "$RUNNER_TEMP/h.jks" -pass env:KEYSTORE_PASSWORD
+          A=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          "$A" sign --ks "$RUNNER_TEMP/h.jks" --ks-key-alias horda --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD pub/play-hordex-nativo.apk
+          "$A" verify --print-certs pub/play-hordex-nativo.apk; rm -f "$RUNNER_TEMP/h.jks" pub/*.idsig
+      - name: Publicar
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          # --latest=false: o link "latest" continua sendo o do Hordex. versao.json vai por último: só anuncia o que já subiu.
+          gh release view play-nativo >/dev/null 2>&1 || gh release create play-nativo --latest=false --title "Play Hordex nativo (teste)" --notes "Aplicativo nativo em desenvolvimento. Instale uma vez: ele se atualiza sozinho ao abrir."
+          mv pub/publica.json pub/versao.json
+          gh release upload play-nativo pub/play-hordex-nativo.apk pub/jogo-*.pck --clobber
+          gh release upload play-nativo pub/versao.json --clobber
+          gh release view play-nativo --json assets --jq '.assets[].name' | grep '^jogo-' | sort -t- -k2 -n | head -n -3 | while read a; do gh release delete-asset play-nativo "$a" --yes; done
