@@ -34,6 +34,7 @@ func _ready() -> void:
 	if OS.has_feature("teste") or OS.has_feature("editor"): # só nos testes: servidor local no lugar da release
 		for a in OS.get_cmdline_user_args(): if a.begins_with("base="): base = a.substr(5)
 		if FileAccess.file_exists("res://base_teste.txt"): base = FileAccess.get_file_as_string("res://base_teste.txt").strip_edges()
+		var rel := Timer.new(); rel.wait_time = 3; rel.autostart = true; rel.timeout.connect(func(): print("VIVO quadros ", Engine.get_process_frames(), " baixado ", _http.get_downloaded_bytes())); add_child(rel)
 	_http = HTTPRequest.new(); _http.use_threads = true; add_child(_http)
 	get_tree().create_timer(180).timeout.connect(_de_tempos)
 
