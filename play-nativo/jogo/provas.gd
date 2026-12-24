@@ -11,6 +11,9 @@ func _process(dt: float) -> void:
 	var r = J.r
 	if ini == 0:
 		if r.estado != "jogo": return
+		if r.escolhendo: # o Arsenal abre com uma carta, e com ela na tela o dedo não move o exército
+			if r.ro.size(): r.pega(r.ro[0].k)
+			return
 		ini = 0.001; print("PROVA comecou"); r.n = 80; r.formacao(); alvo = r.alvoX
 	if ini < 0: return
 	ini += dt; quadros += 1; r.defesa = 30
