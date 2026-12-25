@@ -1,0 +1,377 @@
+{
+ "goblin": {
+  "n": 1598,
+  "alto": 66,
+  "clipes": {
+   "anda": {
+    "f0": 0,
+    "n": 16,
+    "fica": false
+   },
+   "bate": {
+    "f0": 16,
+    "n": 18,
+    "fica": true
+   },
+   "voa": {
+    "f0": 34,
+    "n": 8,
+    "fica": true
+   }
+  },
+  "perto": 5880,
+  "longe": 3591,
+  "vLonge": 679,
+  "bytes": 1127218
+ },
+ "esqueleto": {
+  "n": 2269,
+  "alto": 94,
+  "clipes": {
+   "anda": {
+    "f0": 0,
+    "n": 16,
+    "fica": false
+   },
+   "bate": {
+    "f0": 16,
+    "n": 18,
+    "fica": true
+   },
+   "voa": {
+    "f0": 34,
+    "n": 8,
+    "fica": true
+   }
+  },
+  "perto": 7470,
+  "longe": 3387,
+  "vLonge": 606,
+  "bytes": 1594869
+ },
+ "xama": {
+  "n": 1643,
+  "alto": 68,
+  "clipes": {
+   "anda": {
+    "f0": 0,
+    "n": 16,
+    "fica": false
+   },
+   "bate": {
+    "f0": 16,
+    "n": 18,
+    "fica": true
+   },
+   "voa": {
+    "f0": 34,
+    "n": 8,
+    "fica": true
+   }
+  },
+  "perto": 5157,
+  "longe": 2673,
+  "vLonge": 504,
+  "bytes": 1153647
+ },
+ "ciclope": {
+  "n": 1364,
+  "alto": 56,
+  "clipes": {
+   "anda": {
+    "f0": 0,
+    "n": 16,
+    "fica": false
+   },
+   "bate": {
+    "f0": 16,
+    "n": 18,
+    "fica": true
+   },
+   "voa": {
+    "f0": 34,
+    "n": 8,
+    "fica": true
+   }
+  },
+  "perto": 4740,
+  "longe": 3483,
+  "vLonge": 623,
+  "bytes": 957216
+ },
+ "escudeiro": {
+  "n": 1731,
+  "alto": 71,
+  "clipes": {
+   "anda": {
+    "f0": 0,
+    "n": 16,
+    "fica": false
+   },
+   "bate": {
+    "f0": 16,
+    "n": 18,
+    "fica": true
+   },
+   "voa": {
+    "f0": 34,
+    "n": 8,
+    "fica": true
+   }
+  },
+  "perto": 6471,
+  "longe": 3531,
+  "vLonge": 628,
+  "bytes": 1211927
+ },
+ "corredor": {
+  "n": 1441,
+  "alto": 60,
+  "clipes": {
+   "anda": {
+    "f0": 0,
+    "n": 16,
+    "fica": false
+   },
+   "bate": {
+    "f0": 16,
+    "n": 18,
+    "fica": true
+   },
+   "voa": {
+    "f0": 34,
+    "n": 8,
+    "fica": true
+   }
+  },
+  "perto": 6357,
+  "longe": 3267,
+  "vLonge": 594,
+  "bytes": 1028741
+ },
+ "bombardeiro": {
+  "n": 1602,
+  "alto": 66,
+  "clipes": {
+   "anda": {
+    "f0": 0,
+    "n": 16,
+    "fica": false
+   },
+   "bate": {
+    "f0": 16,
+    "n": 18,
+    "fica": true
+   },
+   "voa": {
+    "f0": 34,
+    "n": 8,
+    "fica": true
+   }
+  },
+  "perto": 5862,
+  "longe": 3891,
+  "vLonge": 693,
+  "bytes": 1128366
+ },
+ "elite": {
+  "n": 1972,
+  "alto": 81,
+  "clipes": {
+   "anda": {
+    "f0": 0,
+    "n": 16,
+    "fica": false
+   },
+   "bate": {
+    "f0": 16,
+    "n": 18,
+    "fica": true
+   },
+   "voa": {
+    "f0": 34,
+    "n": 8,
+    "fica": true
+   }
+  },
+  "perto": 6654,
+  "longe": 4050,
+  "vLonge": 728,
+  "bytes": 1379780
+ },
+ "besteiro": {
+  "n": 2774,
+  "alto": 147,
+  "clipes": {
+   "anda": {
+    "f0": 0,
+    "n": 16,
+    "fica": false
+   },
+   "bate": {
+    "f0": 16,
+    "n": 18,
+    "fica": true
+   },
+   "para": {
+    "f0": 34,
+    "n": 20,
+    "fica": false
+   }
+  },
+  "perto": 10539,
+  "longe": 6234,
+  "vLonge": 1155,
+  "bytes": 2489410
+ },
+ "maga": {
+  "n": 2373,
+  "alto": 126,
+  "clipes": {
+   "anda": {
+    "f0": 0,
+    "n": 16,
+    "fica": false
+   },
+   "bate": {
+    "f0": 16,
+    "n": 18,
+    "fica": true
+   },
+   "para": {
+    "f0": 34,
+    "n": 20,
+    "fica": false
+   }
+  },
+  "perto": 8676,
+  "longe": 5649,
+  "vLonge": 1073,
+  "bytes": 2133549
+ },
+ "artilheira": {
+  "n": 3474,
+  "alto": 184,
+  "clipes": {
+   "anda": {
+    "f0": 0,
+    "n": 16,
+    "fica": false
+   },
+   "bate": {
+    "f0": 16,
+    "n": 18,
+    "fica": true
+   },
+   "para": {
+    "f0": 34,
+    "n": 20,
+    "fica": false
+   }
+  },
+  "perto": 13164,
+  "longe": 8565,
+  "vLonge": 1577,
+  "bytes": 3118942
+ },
+ "cacador": {
+  "n": 3582,
+  "alto": 189,
+  "clipes": {
+   "anda": {
+    "f0": 0,
+    "n": 16,
+    "fica": false
+   },
+   "bate": {
+    "f0": 16,
+    "n": 18,
+    "fica": true
+   },
+   "para": {
+    "f0": 34,
+    "n": 20,
+    "fica": false
+   }
+  },
+  "perto": 9567,
+  "longe": 5967,
+  "vLonge": 1129,
+  "bytes": 3176622
+ },
+ "orc": {
+  "n": 7634,
+  "alto": 478,
+  "clipes": {
+   "anda": {
+    "f0": 0,
+    "n": 16,
+    "fica": false
+   },
+   "bate": {
+    "f0": 16,
+    "n": 18,
+    "fica": true
+   },
+   "morrer": {
+    "f0": 34,
+    "n": 30,
+    "fica": true
+   }
+  },
+  "perto": 31629,
+  "longe": 9354,
+  "vLonge": 1610,
+  "bytes": 8033654
+ },
+ "golem": {
+  "n": 5401,
+  "alto": 338,
+  "clipes": {
+   "anda": {
+    "f0": 0,
+    "n": 16,
+    "fica": false
+   },
+   "bate": {
+    "f0": 16,
+    "n": 18,
+    "fica": true
+   },
+   "morrer": {
+    "f0": 34,
+    "n": 30,
+    "fica": true
+   }
+  },
+  "perto": 18252,
+  "longe": 3729,
+  "vLonge": 691,
+  "bytes": 5652721
+ },
+ "dragao": {
+  "n": 3046,
+  "alto": 191,
+  "clipes": {
+   "anda": {
+    "f0": 0,
+    "n": 16,
+    "fica": false
+   },
+   "bate": {
+    "f0": 16,
+    "n": 18,
+    "fica": true
+   },
+   "morrer": {
+    "f0": 34,
+    "n": 30,
+    "fica": true
+   }
+  },
+  "perto": 11628,
+  "longe": 5571,
+  "vLonge": 1026,
+  "bytes": 3213370
+ }
+}

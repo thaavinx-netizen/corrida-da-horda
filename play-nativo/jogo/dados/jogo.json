@@ -1,0 +1,1041 @@
+{
+ "poderes": {
+  "pontas": {
+   "g": "ataque",
+   "t": "Projétil Forte",
+   "d": "Dano dos projéteis",
+   "v": 20,
+   "ja": false,
+   "pede": "",
+   "ic": "pontas",
+   "teto": 5,
+   "txt": [
+    "+20%",
+    "+40%",
+    "+60%",
+    "+80%",
+    "+100%"
+   ]
+  },
+  "maos": {
+   "g": "ataque",
+   "t": "Mãos Rápidas",
+   "d": "Velocidade de ataque",
+   "v": 15,
+   "ja": false,
+   "pede": "",
+   "ic": "maos",
+   "teto": 5,
+   "txt": [
+    "+15%",
+    "+30%",
+    "+45%",
+    "+60%",
+    "+75%"
+   ]
+  },
+  "olho": {
+   "g": "ataque",
+   "t": "Olho de Águia",
+   "d": "Chance de causar dano em dobro",
+   "v": 10,
+   "ja": false,
+   "pede": "",
+   "ic": "olho",
+   "teto": 5,
+   "txt": [
+    "+10%",
+    "+20%",
+    "+30%",
+    "+40%",
+    "+50%"
+   ]
+  },
+  "certeiro": {
+   "g": "ataque",
+   "t": "Golpe Certeiro",
+   "d": "Força do dano em dobro",
+   "v": 40,
+   "ja": false,
+   "pede": "olho",
+   "ic": "certeiro",
+   "teto": 5,
+   "txt": [
+    "+40%",
+    "+80%",
+    "+120%",
+    "+160%",
+    "+200%"
+   ]
+  },
+  "elites": {
+   "g": "ataque",
+   "t": "Caçador de Elites",
+   "d": "Dano em elites",
+   "v": 35,
+   "ja": false,
+   "pede": "",
+   "ic": "elites",
+   "teto": 5,
+   "txt": [
+    "+35%",
+    "+70%",
+    "+105%",
+    "+140%",
+    "+175%"
+   ]
+  },
+  "chefes": {
+   "g": "ataque",
+   "t": "Caçador de Chefes",
+   "d": "Dano em chefes",
+   "v": 30,
+   "ja": false,
+   "pede": "",
+   "ic": "chefes",
+   "teto": 5,
+   "txt": [
+    "+30%",
+    "+60%",
+    "+90%",
+    "+120%",
+    "+150%"
+   ]
+  },
+  "perfura": {
+   "g": "ataque",
+   "t": "Projétil Perfurante",
+   "d": "Chance de atravessar o monstro",
+   "v": 14,
+   "ja": false,
+   "pede": "",
+   "ic": "perfura",
+   "teto": 5,
+   "txt": [
+    "+14%",
+    "+28%",
+    "+42%",
+    "+56%",
+    "+70%"
+   ]
+  },
+  "dupla": {
+   "g": "ataque",
+   "t": "Projétil Duplo",
+   "d": "Chance de atirar dois projéteis",
+   "v": 14,
+   "ja": false,
+   "pede": "",
+   "ic": "dupla",
+   "teto": 5,
+   "txt": [
+    "+14%",
+    "+28%",
+    "+42%",
+    "+56%",
+    "+70%"
+   ]
+  },
+  "longo": {
+   "g": "ataque",
+   "t": "Longo Alcance",
+   "d": "Alcance dos projéteis",
+   "v": 12,
+   "ja": false,
+   "pede": "",
+   "ic": "longo",
+   "teto": 5,
+   "txt": [
+    "+12%",
+    "+24%",
+    "+36%",
+    "+48%",
+    "+60%"
+   ]
+  },
+  "emboscada": {
+   "g": "ataque",
+   "t": "Emboscada",
+   "d": "Dano em monstro com a vida cheia",
+   "v": 28,
+   "ja": false,
+   "pede": "",
+   "ic": "emboscada",
+   "teto": 5,
+   "txt": [
+    "+28%",
+    "+56%",
+    "+84%",
+    "+112%",
+    "+140%"
+   ]
+  },
+  "golpe": {
+   "g": "ataque",
+   "t": "Golpe Final",
+   "d": "Dano em monstro com menos de meia vida",
+   "v": 28,
+   "ja": false,
+   "pede": "",
+   "ic": "golpe",
+   "teto": 5,
+   "txt": [
+    "+28%",
+    "+56%",
+    "+84%",
+    "+112%",
+    "+140%"
+   ]
+  },
+  "larga": {
+   "g": "ataque",
+   "t": "Projétil Largo",
+   "d": "Área de acerto dos projéteis",
+   "v": 20,
+   "ja": false,
+   "pede": "",
+   "ic": "larga",
+   "teto": 5,
+   "txt": [
+    "+20%",
+    "+40%",
+    "+60%",
+    "+80%",
+    "+100%"
+   ]
+  },
+  "negocio": {
+   "g": "ataque",
+   "t": "Quebra Tudo",
+   "d": "Dano em obstáculos e portões",
+   "v": 35,
+   "ja": false,
+   "pede": "",
+   "ic": "explode",
+   "teto": 5,
+   "txt": [
+    "+35%",
+    "+70%",
+    "+105%",
+    "+140%",
+    "+175%"
+   ]
+  },
+  "recrutas": {
+   "g": "exercito",
+   "t": "Recrutas",
+   "d": "Tropas na hora",
+   "v": 6,
+   "ja": true,
+   "pede": "",
+   "ic": "recrutas",
+   "teto": 5,
+   "txt": [
+    "+6",
+    "+12",
+    "+18",
+    "+24",
+    "+30"
+   ]
+  },
+  "portao": {
+   "g": "exercito",
+   "t": "Portão Generoso",
+   "d": "Chance de o portão dar tropas em dobro",
+   "v": 20,
+   "ja": false,
+   "pede": "",
+   "ic": "portao",
+   "teto": 5,
+   "txt": [
+    "+20%",
+    "+40%",
+    "+60%",
+    "+80%",
+    "+100%"
+   ]
+  },
+  "reforcos": {
+   "g": "exercito",
+   "t": "Reforços",
+   "d": "Chance de ganhar 1 tropa por abate",
+   "v": 0.7,
+   "ja": false,
+   "pede": "",
+   "ic": "reforcos",
+   "teto": 5,
+   "txt": [
+    "+0,7%",
+    "+1,4%",
+    "+2,1%",
+    "+2,8%",
+    "+3,5%"
+   ]
+  },
+  "armadura": {
+   "g": "defesa",
+   "t": "Armadura",
+   "d": "Chance de não perder a tropa ao encostar em monstro comum",
+   "v": 10,
+   "ja": false,
+   "pede": "",
+   "ic": "armadura",
+   "teto": 5,
+   "txt": [
+    "+10%",
+    "+20%",
+    "+30%",
+    "+40%",
+    "+50%"
+   ]
+  },
+  "pesado": {
+   "g": "defesa",
+   "t": "Escudo Pesado",
+   "d": "Tropas que elites e chefes derrubam",
+   "v": 15,
+   "ja": false,
+   "pede": "",
+   "ic": "pesado",
+   "teto": 5,
+   "txt": [
+    "−15%",
+    "−30%",
+    "−45%",
+    "−60%",
+    "−75%"
+   ]
+  },
+  "muralha": {
+   "g": "defesa",
+   "t": "Muralha",
+   "d": "Defesa na hora",
+   "v": 5,
+   "ja": true,
+   "pede": "",
+   "ic": "muralha",
+   "teto": 5,
+   "txt": [
+    "+5",
+    "+10",
+    "+15",
+    "+20",
+    "+25"
+   ]
+  },
+  "vigia": {
+   "g": "defesa",
+   "t": "Vigia",
+   "d": "Chance de não perder defesa quando um monstro passa",
+   "v": 12,
+   "ja": false,
+   "pede": "",
+   "ic": "vigia",
+   "teto": 5,
+   "txt": [
+    "+12%",
+    "+24%",
+    "+36%",
+    "+48%",
+    "+60%"
+   ]
+  },
+  "lama": {
+   "g": "defesa",
+   "t": "Chão de Lama",
+   "d": "Velocidade dos monstros",
+   "v": 5,
+   "ja": false,
+   "pede": "",
+   "ic": "lama",
+   "teto": 5,
+   "txt": [
+    "−5%",
+    "−10%",
+    "−15%",
+    "−20%",
+    "−25%"
+   ]
+  },
+  "veterano": {
+   "g": "sorte",
+   "t": "Veterano",
+   "d": "Quanto cada abate enche a barra",
+   "v": 10,
+   "ja": false,
+   "pede": "",
+   "ic": "veterano",
+   "teto": 5,
+   "txt": [
+    "+10%",
+    "+20%",
+    "+30%",
+    "+40%",
+    "+50%"
+   ]
+  },
+  "vidro": {
+   "g": "risco",
+   "t": "Arma de Vidro",
+   "d": "Dano +60%, mas a defesa cai pela metade",
+   "v": 60,
+   "ja": false,
+   "pede": "",
+   "ic": "vidro",
+   "teto": 1,
+   "txt": [
+    ""
+   ]
+  },
+  "pressa": {
+   "g": "risco",
+   "t": "Pressa",
+   "d": "Ataque 40% mais rápido, mas a horda anda 12% mais rápido",
+   "v": 40,
+   "ja": false,
+   "pede": "",
+   "ic": "pressa",
+   "teto": 1,
+   "txt": [
+    ""
+   ]
+  },
+  "ganancia": {
+   "g": "risco",
+   "t": "Ganância",
+   "d": "Pontos +25%, mas você perde 20% das tropas agora",
+   "v": 25,
+   "ja": false,
+   "pede": "",
+   "ic": "ganancia",
+   "teto": 1,
+   "txt": [
+    ""
+   ]
+  },
+  "colosso": {
+   "g": "risco",
+   "t": "Colosso",
+   "d": "Dano em elites e chefes +80%, mas alcance −20%",
+   "v": 80,
+   "ja": false,
+   "pede": "",
+   "ic": "colosso",
+   "teto": 1,
+   "txt": [
+    ""
+   ]
+  },
+  "explode": {
+   "g": "especial",
+   "t": "Corpo Explosivo",
+   "d": "Chance de o monstro explodir ao morrer",
+   "v": 12,
+   "ja": false,
+   "pede": "",
+   "ic": "explode",
+   "teto": 3,
+   "txt": [
+    "+12%",
+    "+24%",
+    "+36%"
+   ]
+  },
+  "ricochete": {
+   "g": "especial",
+   "t": "Ricochete",
+   "d": "Chance de o projétil pular para outro monstro",
+   "v": 20,
+   "ja": false,
+   "pede": "",
+   "ic": "ricochete",
+   "teto": 3,
+   "txt": [
+    "+20%",
+    "+40%",
+    "+60%"
+   ]
+  },
+  "tempestade": {
+   "g": "especial",
+   "t": "Tempestade",
+   "d": "Raio em área no monstro mais próximo",
+   "v": 1,
+   "ja": false,
+   "pede": "",
+   "ic": "tempestade",
+   "teto": 3,
+   "txt": [
+    "a cada 3 s",
+    "a cada 2 s",
+    "a cada 1 s"
+   ]
+  },
+  "gelo": {
+   "g": "especial",
+   "t": "Projétil de Gelo",
+   "d": "Chance de deixar lento e fazer receber 50% mais dano",
+   "v": 6,
+   "ja": false,
+   "pede": "",
+   "ic": "gelo",
+   "teto": 3,
+   "txt": [
+    "+6%",
+    "+12%",
+    "+18%"
+   ]
+  },
+  "fogo": {
+   "g": "especial",
+   "t": "Projétil de Fogo",
+   "d": "Queima quem foi atingido por 3 s",
+   "v": 1,
+   "ja": false,
+   "pede": "",
+   "ic": "fogo",
+   "teto": 3,
+   "txt": [
+    "força 1",
+    "força 2",
+    "força 3"
+   ]
+  },
+  "chuva": {
+   "g": "especial",
+   "t": "Chuva de Projéteis",
+   "d": "Projéteis que caem do céu a cada 8 s",
+   "v": 24,
+   "ja": false,
+   "pede": "",
+   "ic": "chuva",
+   "teto": 3,
+   "txt": [
+    "+24",
+    "+48",
+    "+72"
+   ]
+  },
+  "leque": {
+   "g": "especial",
+   "t": "Ataque em Leque",
+   "d": "16% de chance de soltar mais projéteis, na diagonal",
+   "v": 2,
+   "ja": false,
+   "pede": "",
+   "ic": "leque",
+   "teto": 3,
+   "txt": [
+    "+2",
+    "+4",
+    "+6"
+   ]
+  },
+  "furia": {
+   "g": "especial",
+   "t": "Fúria",
+   "d": "Velocidade de ataque por 6 s ao matar elite",
+   "v": 40,
+   "ja": false,
+   "pede": "",
+   "ic": "furia",
+   "teto": 3,
+   "txt": [
+    "+40%",
+    "+80%",
+    "+120%"
+   ]
+  },
+  "sagrado": {
+   "g": "especial",
+   "t": "Escudo Sagrado",
+   "d": "Monstros bloqueados em cada onda",
+   "v": 8,
+   "ja": false,
+   "pede": "",
+   "ic": "sagrado",
+   "teto": 3,
+   "txt": [
+    "8",
+    "16",
+    "24"
+   ]
+  },
+  "fenix": {
+   "g": "especial",
+   "t": "Fênix",
+   "d": "Uma vez, o exército renasce com tropas",
+   "v": 20,
+   "ja": false,
+   "pede": "",
+   "ic": "fenix",
+   "teto": 3,
+   "txt": [
+    "20",
+    "40",
+    "60"
+   ]
+  },
+  "dourado": {
+   "g": "especial",
+   "t": "Portão Dourado",
+   "d": "Chance de o portão dar +5",
+   "v": 10,
+   "ja": false,
+   "pede": "",
+   "ic": "dourado",
+   "teto": 3,
+   "txt": [
+    "+10%",
+    "+20%",
+    "+30%"
+   ]
+  },
+  "destino": {
+   "g": "especial",
+   "t": "Projétil do Destino",
+   "d": "Vida dos chefes",
+   "v": 15,
+   "ja": false,
+   "pede": "",
+   "ic": "destino",
+   "teto": 3,
+   "txt": [
+    "−15%",
+    "−30%",
+    "−45%"
+   ]
+  }
+ },
+ "combos": {
+  "inferno": {
+   "a": "fogo",
+   "b": "explode",
+   "t": "Inferno em Cadeia",
+   "d": "Explosões maiores, que espalham fogo",
+   "id": "inferno"
+  },
+  "nevasca": {
+   "a": "gelo",
+   "b": "tempestade",
+   "t": "Nevasca",
+   "d": "Os raios deixam lento quem está em volta",
+   "id": "nevasca"
+  },
+  "enxame": {
+   "a": "ricochete",
+   "b": "dupla",
+   "t": "Enxame",
+   "d": "O projétil pode pular 3 vezes",
+   "id": "enxame"
+  },
+  "vendaval": {
+   "a": "leque",
+   "b": "perfura",
+   "t": "Vendaval",
+   "d": "O leque sai o dobro das vezes e sempre atravessa",
+   "id": "vendaval"
+  },
+  "meteoros": {
+   "a": "chuva",
+   "b": "pontas",
+   "t": "Chuva Devastadora",
+   "d": "Cada projétil do céu fere em área",
+   "id": "meteoros"
+  },
+  "execucao": {
+   "a": "olho",
+   "b": "golpe",
+   "t": "Execução",
+   "d": "Dano em dobro mata na hora monstro comum ferido",
+   "id": "execucao"
+  },
+  "legiao": {
+   "a": "recrutas",
+   "b": "portao",
+   "t": "Legião",
+   "d": "+4 tropas no começo de cada onda",
+   "id": "legiao"
+  },
+  "fortaleza": {
+   "a": "muralha",
+   "b": "armadura",
+   "t": "Fortaleza",
+   "d": "+2 de defesa no começo de cada onda",
+   "id": "fortaleza"
+  }
+ },
+ "visuais": {
+  "verde": {
+   "tipo": "cor",
+   "t": "Original",
+   "c": "#3f9c86",
+   "cor": [],
+   "p": 0,
+   "q": ""
+  },
+  "azul": {
+   "tipo": "cor",
+   "t": "Azul real",
+   "c": "#2f6fe0",
+   "cor": [
+    218,
+    1.5,
+    1
+   ],
+   "p": 300,
+   "q": ""
+  },
+  "vermelho": {
+   "tipo": "cor",
+   "t": "Vermelho",
+   "c": "#d7343d",
+   "cor": [
+    357,
+    1.5,
+    1
+   ],
+   "p": 300,
+   "q": ""
+  },
+  "roxo": {
+   "tipo": "cor",
+   "t": "Roxo",
+   "c": "#7a3fe0",
+   "cor": [
+    265,
+    1.4,
+    1
+   ],
+   "p": 500,
+   "q": ""
+  },
+  "rosa": {
+   "tipo": "cor",
+   "t": "Rosa",
+   "c": "#ee5fa7",
+   "cor": [
+    330,
+    1.6,
+    1.25
+   ],
+   "p": 700,
+   "q": ""
+  },
+  "preto": {
+   "tipo": "cor",
+   "t": "Sombra",
+   "c": "#2b2f3f",
+   "cor": [
+    230,
+    0.35,
+    0.45
+   ],
+   "p": 1000,
+   "q": ""
+  },
+  "branco": {
+   "tipo": "cor",
+   "t": "Gelo",
+   "c": "#dbeaf5",
+   "cor": [
+    205,
+    0.5,
+    1.9
+   ],
+   "p": 1200,
+   "q": ""
+  },
+  "bronze": {
+   "tipo": "cor",
+   "t": "Bronze",
+   "c": "#b06a35",
+   "cor": [
+    25,
+    1.3,
+    0.95
+   ],
+   "p": 0,
+   "q": "vencedor"
+  },
+  "dourado": {
+   "tipo": "cor",
+   "t": "Dourado",
+   "c": "#f0b41e",
+   "cor": [
+    44,
+    2,
+    1.25
+   ],
+   "p": 0,
+   "q": "pesadelo"
+  },
+  "infernal": {
+   "tipo": "cor",
+   "t": "Infernal",
+   "c": "#ff5a1f",
+   "cor": [
+    14,
+    2.2,
+    1.1
+   ],
+   "p": 0,
+   "q": "inferno"
+  },
+  "limao": {
+   "tipo": "cor",
+   "t": "Limão",
+   "c": "#a5d92b",
+   "cor": [
+    80,
+    1.8,
+    1.25
+   ],
+   "p": 0,
+   "q": "infinito15"
+  },
+  "fAzul": {
+   "tipo": "flecha",
+   "t": "Azul",
+   "c": "#6fb8ff",
+   "cor": [],
+   "p": 0,
+   "q": ""
+  },
+  "fVerde": {
+   "tipo": "flecha",
+   "t": "Verde",
+   "c": "#66e08a",
+   "cor": [],
+   "p": 200,
+   "q": ""
+  },
+  "fRosa": {
+   "tipo": "flecha",
+   "t": "Rosa",
+   "c": "#ff8ad0",
+   "cor": [],
+   "p": 200,
+   "q": ""
+  },
+  "fRoxa": {
+   "tipo": "flecha",
+   "t": "Roxa",
+   "c": "#b48aff",
+   "cor": [],
+   "p": 350,
+   "q": ""
+  },
+  "fBranca": {
+   "tipo": "flecha",
+   "t": "Branca",
+   "c": "#ffffff",
+   "cor": [],
+   "p": 500,
+   "q": ""
+  },
+  "fOuro": {
+   "tipo": "flecha",
+   "t": "Ouro",
+   "c": "#ffcf33",
+   "cor": [],
+   "p": 0,
+   "q": "combo1000"
+  },
+  "fSangue": {
+   "tipo": "flecha",
+   "t": "Rubi",
+   "c": "#ff4d5e",
+   "cor": [],
+   "p": 0,
+   "q": "chefes25"
+  }
+ },
+ "conquistas": {
+  "primeira": {
+   "t": "Primeiro sangue",
+   "d": "Elimine 1.000 monstros",
+   "m": 1000,
+   "g": 100,
+   "x": ""
+  },
+  "vencedor": {
+   "t": "Vencedor",
+   "d": "Vença uma partida",
+   "m": 1,
+   "g": 0,
+   "x": "bronze"
+  },
+  "massacre": {
+   "t": "Massacre",
+   "d": "Elimine 50.000 monstros",
+   "m": 50000,
+   "g": 800,
+   "x": ""
+  },
+  "chefes25": {
+   "t": "Caça-chefes",
+   "d": "Derrote 25 chefes",
+   "m": 25,
+   "g": 0,
+   "x": "fSangue"
+  },
+  "combo1000": {
+   "t": "Sem parar",
+   "d": "Faça um combo de 1.000 abates",
+   "m": 1000,
+   "g": 0,
+   "x": "fOuro"
+  },
+  "intocavel": {
+   "t": "Intocável",
+   "d": "Vença sem perder nenhuma tropa",
+   "m": 1,
+   "g": 500,
+   "x": ""
+  },
+  "pesadelo": {
+   "t": "Sem dormir",
+   "d": "Vença no Pesadelo",
+   "m": 1,
+   "g": 0,
+   "x": "dourado"
+  },
+  "inferno": {
+   "t": "Dono do Inferno",
+   "d": "Vença no Inferno",
+   "m": 1,
+   "g": 0,
+   "x": "infernal"
+  },
+  "infinito15": {
+   "t": "Resistência",
+   "d": "Chegue à onda 15 no Infinito",
+   "m": 15,
+   "g": 0,
+   "x": "limao"
+  },
+  "combos": {
+   "t": "Alquimista",
+   "d": "Descubra as 8 combinações",
+   "m": 8,
+   "g": 600,
+   "x": ""
+  },
+  "diarios": {
+   "t": "Todo dia",
+   "d": "Jogue o desafio em 7 dias",
+   "m": 7,
+   "g": 400,
+   "x": ""
+  },
+  "herois": {
+   "t": "Elenco completo",
+   "d": "Vença com os 4 heróis",
+   "m": 4,
+   "g": 500,
+   "x": ""
+  }
+ },
+ "missoes": {
+  "abates": [
+   "Elimine {} monstros",
+   2000,
+   4000
+  ],
+  "vitorias": [
+   "Vença {} partida",
+   1
+  ],
+  "chefes": [
+   "Derrote {} chefes",
+   2,
+   4
+  ],
+  "quebrados": [
+   "Quebre {} obstáculos ou barris",
+   10,
+   20
+  ],
+  "portoes": [
+   "Passe por {} portões",
+   60,
+   120
+  ],
+  "perfeitas": [
+   "Faça {} ondas sem perder tropa nem defesa",
+   5,
+   10
+  ],
+  "combo": [
+   "Faça um combo de {} abates",
+   200,
+   400
+  ],
+  "habs": [
+   "Use a habilidade {} vezes",
+   4,
+   8
+  ],
+  "diario": [
+   "Jogue o desafio do dia",
+   1
+  ],
+  "ondas": [
+   "Vença {} ondas",
+   12,
+   20
+  ]
+ },
+ "icones": {
+  "pontas": "<path d=\"M5 12l7-7 7 7M5 20l7-7 7 7\"/>",
+  "maos": "<path d=\"M3 6h9M2 12h7M3 18h9M13 5l7 7-7 7\"/>",
+  "olho": "<path d=\"M2 12c5-8 15-8 20 0-5 8-15 8-20 0z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>",
+  "certeiro": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 12l9-9\"/>",
+  "elites": "<path d=\"M4 18h16M4 15l-1-9 5 4 4-7 4 7 5-4-1 9z\"/>",
+  "chefes": "<path d=\"M5 11a7 7 0 0 1 14 0c0 3-1 4-3 5v4H8v-4c-2-1-3-2-3-5zM9 11h1M14 11h1M12 16v4M4 7L2 3M20 7l2-4\"/>",
+  "perfura": "<circle cx=\"12\" cy=\"12\" r=\"6\"/><path d=\"M2 12h20M18 8l4 4-4 4\"/>",
+  "dupla": "<path d=\"M4 16L16 4M10 4h6v6M9 21L21 9M21 15V9h-6\"/>",
+  "longo": "<path d=\"M3 6v12M3 12h17M14 6l6 6-6 6\"/>",
+  "emboscada": "<path d=\"M12 21C5 15.500 2 12 2 8.300A5.300 5.300 0 0 1 12 5.800 5.300 5.300 0 0 1 22 8.300C22 12 19 15.500 12 21zM12 9v6M9 12h6\"/>",
+  "golpe": "<path d=\"M12 21C5 15.500 2 12 2 8.300A5.300 5.300 0 0 1 12 5.800 5.300 5.300 0 0 1 22 8.300C22 12 19 15.500 12 21zM12 6l-2 5 4 2-2 6\"/>",
+  "larga": "<path d=\"M12 3v18M3 12h18M6 9l-3 3 3 3M18 9l3 3-3 3M9 6l3-3 3 3\"/>",
+  "recrutas": "<circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M2 21c0-5 3-7 7-7s7 2 7 7M19 6v8M15.500 10h7\"/>",
+  "portao": "<path d=\"M4 21V5h16v16M12 9v8M8 13h8\"/>",
+  "negocio": "<path d=\"M4 21V5h16v16M8 13h8\"/>",
+  "reforcos": "<circle cx=\"8\" cy=\"8\" r=\"3\"/><circle cx=\"16\" cy=\"8\" r=\"3\"/><path d=\"M2 20c0-4 2-6 6-6s6 2 6 6M14.500 14.500c5-1.500 7.500 1 7.500 5.500\"/>",
+  "armadura": "<path d=\"M8 3L3 6l2 5 2-1v11h10V10l2 1 2-5-5-3c-1 3-7 3-8 0z\"/>",
+  "pesado": "<path d=\"M12 2l8 3v6c0 5.500-3.500 9-8 11-4.500-2-8-5.500-8-11V5zM12 2v20M4 10h16\"/>",
+  "pes": "<path d=\"M8 3h7v10l5 3v4H8zM8 16h5M4 21h17\"/>",
+  "muralha": "<path d=\"M3 21V7h4v3h3V7h4v3h3V7h4v14zM3 15h18M9 15v6M15 15v6\"/>",
+  "vigia": "<path d=\"M7 21l2-11h6l2 11M6 10h12M8 10V5l4-3 4 3v5M8 16h8\"/>",
+  "lama": "<path d=\"M2 16c3-3 5 0 8-2s5 1 7-1 4 1 5 2v5H2zM8 9v1M14 6v2M18 9v0\"/>",
+  "bolso": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M15 8.500c-2-1.500-6-1-6 1.200 0 2.600 6 1.600 6 4.300 0 2.500-4 3-6.300 1.200M12 6v12\"/>",
+  "veterano": "<path d=\"M12 2l3 6.500 7 .9-5.200 4.900 1.300 7.100L12 17.800l-6.100 3.600 1.300-7.100L2 9.400l7-.9z\"/>",
+  "explode": "<path d=\"M12 2l2.500 5.500L20 5l-2 5.500 4 3-5 1.500.5 6L12 18l-5.500 3 .5-6-5-1.500 4-3L4 5l5.500 2.500z\"/>",
+  "ricochete": "<path d=\"M3 20L10 6l5 10 6-12M16 4h5v5\"/>",
+  "tempestade": "<path d=\"M13 2L5 14h6l-1 8 9-13h-7z\"/>",
+  "gelo": "<path d=\"M12 2v20M3.300 7l17.400 10M20.700 7L3.300 17M9 3.500l3 3 3-3M9 20.500l3-3 3 3\"/>",
+  "fogo": "<path d=\"M12 2c1 5 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 1-2 2-5 1-9z\"/>",
+  "chuva": "<path d=\"M6 2v14M3 13l3 3 3-3M18 2v14M15 13l3 3 3-3M12 6v15M9 18l3 3 3-3\"/>",
+  "leque": "<path d=\"M12 21V4M9 7l3-3 3 3M12 21L4 8M4 12V8h4M12 21l8-13M16 8h4v4\"/>",
+  "furia": "<path d=\"M4 20L16 8M13 5l6 6M16 8l4-4M20 20L8 8M11 5L5 11M8 8L4 4\"/>",
+  "sagrado": "<path d=\"M12 2l8 3v6c0 5.500-3.500 9-8 11-4.500-2-8-5.500-8-11V5zM12 7v9M8.500 10.500h7\"/>",
+  "fenix": "<path d=\"M12 21c-2-3-2-5 0-8 2 3 2 5 0 8zM12 13C10 7 6 5 2 5c0 6 4 9 10 8zM12 13c2-6 6-8 10-8 0 6-4 9-10 8zM12 9V3\"/>",
+  "dourado": "<path d=\"M4 21V9a8 8 0 0 1 16 0v12M12 8l1.300 2.700 3 .4-2.200 2 .6 3-2.700-1.500L9.300 16l.6-3-2.200-2 3-.4z\"/>",
+  "destino": "<circle cx=\"12\" cy=\"9\" r=\"6\"/><path d=\"M9 9h.1M15 9h.1M10 14v3h4v-3M4 22l16-5M20 22L4 17\"/>",
+  "vidro": "<path d=\"M7 3h10l-2 8 4 10H5l4-10zM9 11h6M12 14l-2 3 3 1\"/>",
+  "pressa": "<circle cx=\"13\" cy=\"13\" r=\"8\"/><path d=\"M13 8v5l3 2M1 9h4M1 13h2M1 17h4M11 2h4\"/>",
+  "ganancia": "<circle cx=\"9\" cy=\"9\" r=\"6\"/><path d=\"M14 13.500a6 6 0 1 1-4 6M9 6v6\"/>",
+  "colosso": "<path d=\"M4 21V11l4-3V4h8v4l4 3v10h-5v-6H9v6zM10 7h.1M14 7h.1\"/>",
+  "combo": "<circle cx=\"8\" cy=\"12\" r=\"5.500\"/><circle cx=\"16\" cy=\"12\" r=\"5.500\"/>"
+ },
+ "cores": {
+  "ataque": "#d7263d",
+  "exercito": "#2b8a3e",
+  "defesa": "#2f7bff",
+  "sorte": "#b97a00",
+  "especial": "#7a2ff0",
+  "risco": "#c2410c"
+ }
+}

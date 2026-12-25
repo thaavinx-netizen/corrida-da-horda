@@ -1,0 +1,43 @@
+; Play Hordex nativo (Godot 4.7). Ver LEIA.md.
+config_version=5
+
+[application]
+config/name="Play Hordex Nativo"
+run/main_scene="res://inicio.tscn"
+config/features=PackedStringArray("4.7", "Mobile")
+config/icon="res://icone/icone.png"
+config/quit_on_go_back=true
+boot_splash/bg_color=Color(0.184, 0.56, 0.988, 1)
+boot_splash/show_image=false
+
+[autoload]
+Atualiza="*res://atualiza.gd"
+
+[display]
+window/size/viewport_width=390
+window/size/viewport_height=844
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep_width"
+window/handheld/orientation=1
+window/vsync/vsync_mode=1
+window/frame_pacing/android/enable_frame_pacing=false
+
+[gui]
+theme/custom_font="res://jogo/fonte/baloo-2-latin-800-normal.woff2"
+
+[input_devices]
+pointing/emulate_touch_from_mouse=false
+
+[rendering]
+renderer/rendering_method="mobile"
+textures/vram_compression/import_etc2_astc=true
+anti_aliasing/quality/msaa_3d=2
+anti_aliasing/quality/msaa_3d.teste=0
+environment/defaults/default_clear_color=Color(0.302, 0.89, 0.988, 1)
+
+[shader_globals]
+luz={ "type": "vec3", "value": Vector3(-0.28735, 0.82099, 0.49259) }
+nevoa={ "type": "vec3", "value": Vector3(0.38824, 0.72157, 0.36863) }
+longe={ "type": "vec2", "value": Vector2(55, 130) }
+grossura={ "type": "float", "value": 1.3 }
+tempo={ "type": "float", "value": 0.0 }

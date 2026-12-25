@@ -1,0 +1,344 @@
+{
+ "campo": {
+  "bytes": 278680,
+  "pecas": [
+   {
+    "nome": "mancha",
+    "n": 22,
+    "idx": 60,
+    "q": 80,
+    "traco": false
+   },
+   {
+    "nome": "poca",
+    "n": 198,
+    "idx": 540,
+    "q": 3,
+    "traco": false
+   },
+   {
+    "nome": "sombra",
+    "n": 12,
+    "idx": 30,
+    "q": 242,
+    "traco": false
+   },
+   {
+    "nome": "beira",
+    "n": 1120,
+    "idx": 2112,
+    "q": 11,
+    "traco": true
+   },
+   {
+    "nome": "pinheiro",
+    "n": 406,
+    "idx": 444,
+    "q": 78,
+    "traco": true
+   },
+   {
+    "nome": "redonda",
+    "n": 190,
+    "idx": 1020,
+    "q": 66,
+    "traco": true
+   },
+   {
+    "nome": "redonda",
+    "n": 190,
+    "idx": 1020,
+    "q": 23,
+    "traco": true
+   },
+   {
+    "nome": "cogumelo",
+    "n": 277,
+    "idx": 1476,
+    "q": 14,
+    "traco": true
+   },
+   {
+    "nome": "cogumelo",
+    "n": 277,
+    "idx": 1476,
+    "q": 10,
+    "traco": true
+   },
+   {
+    "nome": "toco",
+    "n": 68,
+    "idx": 192,
+    "q": 16,
+    "traco": true
+   },
+   {
+    "nome": "pedra",
+    "n": 120,
+    "idx": 216,
+    "q": 7,
+    "traco": true
+   },
+   {
+    "nome": "flor",
+    "n": 274,
+    "idx": 1500,
+    "q": 4,
+    "traco": true
+   },
+   {
+    "nome": "flor",
+    "n": 274,
+    "idx": 1500,
+    "q": 11,
+    "traco": true
+   },
+   {
+    "nome": "arbusto",
+    "n": 336,
+    "idx": 1920,
+    "q": 13,
+    "traco": true
+   }
+  ]
+ },
+ "neve": {
+  "bytes": 293520,
+  "pecas": [
+   {
+    "nome": "mancha",
+    "n": 22,
+    "idx": 60,
+    "q": 80,
+    "traco": false
+   },
+   {
+    "nome": "poca",
+    "n": 198,
+    "idx": 540,
+    "q": 3,
+    "traco": false
+   },
+   {
+    "nome": "sombra",
+    "n": 12,
+    "idx": 30,
+    "q": 254,
+    "traco": false
+   },
+   {
+    "nome": "beira",
+    "n": 1760,
+    "idx": 8640,
+    "q": 11,
+    "traco": true
+   },
+   {
+    "nome": "pinheiro",
+    "n": 422,
+    "idx": 489,
+    "q": 144,
+    "traco": true
+   },
+   {
+    "nome": "boneco",
+    "n": 580,
+    "idx": 2997,
+    "q": 5,
+    "traco": true
+   },
+   {
+    "nome": "cristal",
+    "n": 236,
+    "idx": 420,
+    "q": 41,
+    "traco": true
+   },
+   {
+    "nome": "pedra",
+    "n": 206,
+    "idx": 720,
+    "q": 23,
+    "traco": true
+   },
+   {
+    "nome": "arbusto",
+    "n": 336,
+    "idx": 1920,
+    "q": 30,
+    "traco": true
+   },
+   {
+    "nome": "toco",
+    "n": 68,
+    "idx": 192,
+    "q": 11,
+    "traco": true
+   }
+  ]
+ },
+ "deserto": {
+  "bytes": 247352,
+  "pecas": [
+   {
+    "nome": "mancha",
+    "n": 22,
+    "idx": 60,
+    "q": 80,
+    "traco": false
+   },
+   {
+    "nome": "poca",
+    "n": 198,
+    "idx": 540,
+    "q": 2,
+    "traco": false
+   },
+   {
+    "nome": "sombra",
+    "n": 12,
+    "idx": 30,
+    "q": 259,
+    "traco": false
+   },
+   {
+    "nome": "beira",
+    "n": 768,
+    "idx": 1152,
+    "q": 11,
+    "traco": true
+   },
+   {
+    "nome": "palmeira",
+    "n": 662,
+    "idx": 2316,
+    "q": 74,
+    "traco": true
+   },
+   {
+    "nome": "mesa",
+    "n": 200,
+    "idx": 384,
+    "q": 30,
+    "traco": true
+   },
+   {
+    "nome": "cacto",
+    "n": 674,
+    "idx": 3420,
+    "q": 73,
+    "traco": true
+   },
+   {
+    "nome": "coluna",
+    "n": 176,
+    "idx": 660,
+    "q": 21,
+    "traco": true
+   },
+   {
+    "nome": "coluna",
+    "n": 262,
+    "idx": 1068,
+    "q": 19,
+    "traco": true
+   },
+   {
+    "nome": "caveira",
+    "n": 258,
+    "idx": 1398,
+    "q": 17,
+    "traco": true
+   },
+   {
+    "nome": "pedra",
+    "n": 120,
+    "idx": 216,
+    "q": 25,
+    "traco": true
+   }
+  ]
+ },
+ "vulcao": {
+  "bytes": 218168,
+  "pecas": [
+   {
+    "nome": "mancha",
+    "n": 22,
+    "idx": 60,
+    "q": 80,
+    "traco": false
+   },
+   {
+    "nome": "poca",
+    "n": 198,
+    "idx": 540,
+    "q": 4,
+    "traco": false
+   },
+   {
+    "nome": "racha",
+    "n": 30,
+    "idx": 72,
+    "q": 44,
+    "traco": false
+   },
+   {
+    "nome": "sombra",
+    "n": 12,
+    "idx": 30,
+    "q": 242,
+    "traco": false
+   },
+   {
+    "nome": "beira",
+    "n": 1408,
+    "idx": 2496,
+    "q": 11,
+    "traco": true
+   },
+   {
+    "nome": "seca",
+    "n": 264,
+    "idx": 432,
+    "q": 79,
+    "traco": true
+   },
+   {
+    "nome": "vulcaozinho",
+    "n": 267,
+    "idx": 474,
+    "q": 32,
+    "traco": true
+   },
+   {
+    "nome": "basalto",
+    "n": 324,
+    "idx": 720,
+    "q": 73,
+    "traco": true
+   },
+   {
+    "nome": "cristal",
+    "n": 236,
+    "idx": 420,
+    "q": 27,
+    "traco": true
+   },
+   {
+    "nome": "caveira",
+    "n": 258,
+    "idx": 1398,
+    "q": 11,
+    "traco": true
+   },
+   {
+    "nome": "pedra",
+    "n": 120,
+    "idx": 216,
+    "q": 20,
+    "traco": true
+   }
+  ]
+ }
+}
