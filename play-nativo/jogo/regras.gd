@@ -37,7 +37,8 @@ var estado := "menu"
 var modo := "partida"
 var dif: Dictionary = D.DIFS[0]
 var nd := 0
-var novato := false # ainda não venceu o Normal: monstros com menos vida
+var novato := false # venceu o Normal menos de 3 vezes: monstros com menos vida
+var vitorias := 0 # quantas vezes já venceu o Normal
 var cheia := D.CHEIA # vira 1 no "menos efeitos" e em celular que não acompanha
 var heroi := "besteiro"
 var semente := 0
@@ -148,8 +149,8 @@ func sfx(k: String, x: float, y: float, z: float, s := 1.0, vida := 0.35, vy := 
 func altura(i: int) -> float: return D.TIPO_H[mk[i]] * (1.9 if melite[i] else 1.0)
 func cara(i: int) -> int: return 7 if melite[i] else mk[i] if mtipo[i] == COMUM else 3 + mtipo[i]
 
-func nova_partida(d: int, sem := -1, m := "partida", h := "besteiro", nov := false) -> void:
-	novato = nov and d == 0 and m == "partida"; nd = d; dif = D.DIFS[d]; if novato: dif = dif.duplicate(); dif.vida = D.VIDA_NOVATO
+func nova_partida(d: int, sem := -1, m := "partida", h := "besteiro", vit := 99) -> void:
+	vitorias = vit; novato = vit < D.VIDA_NOVATO.size() and d == 0 and m == "partida"; nd = d; dif = D.DIFS[d]; if novato: dif = dif.duplicate(); dif.vida = D.VIDA_NOVATO[vit]
 	modo = m; heroi = h; semente = sem if sem >= 0 else randi(); plano = D.Plano.new(semente); modif = D.MODIF[plano.mod]; limpa_cena(); zera_poderes()
 	n = 1; defesa = D.DEFESA; squadX = 0; alvoX = 0; faixa = 0; tiroT = 0; pontos = 0; abates = 0; tempo = 0; maxTropas = 1; sagrado = 0; fenix = false; furiaT = 0; lento = 0; raioT = 1; chuvaT = 4; onda = -1; corre = 0.8; limpaT = 0; ritmo = 1; pausado = false; perigo = 0
 	espT = D.HEROIS[h].cada; especiais = 0; espMortes = 0; danoTudo = 0; comboN = 0; comboT = 0; maiorCombo = 0; perfeitas = 0; chefesMortos = 0; quebrados = 0; portoesPegos = 0; perdeuOnda = false; semPerder = true; dano = {}; aliados = {mago = 0, canhao = 0}; aliT = {mago = 2.0, canhao = 3.0}; aliF = {mago = 0.0, canhao = 0.0}; estreita = false; retomada = false; resumo = {}
@@ -158,16 +159,16 @@ func nova_partida(d: int, sem := -1, m := "partida", h := "besteiro", nov := fal
 	formacao(); estado = "jogo"
 
 # guarda o começo de cada onda, para continuar se o app fechar
-const GUARDA := ["novato", "voltas", "nd", "modo", "heroi", "semente", "onda", "n", "defesa", "pontos", "abates", "tempo", "maxTropas", "fenix", "espMortes", "maiorCombo", "semPerder", "perfeitas", "chefesMortos", "quebrados", "portoesPegos", "dano", "aliados", "estreita", "rn", "ra", "rp", "rf", "ro", "rc", "rban", "rtroca", "rbane"]
+const GUARDA := ["vitorias", "voltas", "nd", "modo", "heroi", "semente", "onda", "n", "defesa", "pontos", "abates", "tempo", "maxTropas", "fenix", "espMortes", "maiorCombo", "semPerder", "perfeitas", "chefesMortos", "quebrados", "portoesPegos", "dano", "aliados", "estreita", "rn", "ra", "rp", "rf", "ro", "rc", "rban", "rtroca", "rbane"]
 func guarda_partida() -> void:
 	if not v: return
 	var m := {dia = D.dia()}
 	for k in GUARDA: var x = get(k); m[k] = x.duplicate(true) if x is Dictionary or x is Array else x
 	v.guarda(m)
 func retoma_partida(m: Dictionary) -> void:
-	nova_partida(int(m.nd), int(m.semente), m.modo, m.heroi, m.get("novato", false))
+	nova_partida(int(m.nd), int(m.semente), m.modo, m.heroi, int(m.get("vitorias", 0 if m.get("novato", false) else 99)))
 	for k in GUARDA:
-		if k in ["novato", "nd", "modo", "heroi", "semente"] or not m.has(k): continue
+		if k in ["vitorias", "nd", "modo", "heroi", "semente"] or not m.has(k): continue
 		var a = get(k); var x = m[k] # o arquivo guarda todo número com vírgula: volta para o tipo de cada um
 		if a is int: set(k, int(x))
 		elif a is Array: a.assign(x)
@@ -563,7 +564,7 @@ func _passo_especial(dt: float) -> void:
 			for i in 1 + int(pw({besteiro = "b_dupla", maga = "m_eco", artilheira = "a_gemea", cacador = "c_dois"}[heroi])):
 				var e := Especial.new(); e.tipo = heroi; e.x = clampf(mx[a] + [0.0, 1.7, -1.7][i], -2.6, 2.6); e.y = 0.9; e.z = SZ - raio
 				if heroi == "maga" or heroi == "artilheira":
-					var m := _amontoado(fora) if a or i else Vector2(mx[0], mz[0]); if m == Vector2.ZERO: break
+					var m := _amontoado(fora) if i or (a and not (chefe and mhp[0] > 0 and mz[0] > -26)) else Vector2(mx[0], mz[0]); if m == Vector2.ZERO: break
 					fora.append(m); e.x0 = m.x; e.z0 = m.y; e.x = squadX; e.t = -0.18 * i
 				if heroi == "cacador": e.x = (MEIO + 0.6) * (1 if (especiais + i) % 2 else -1); e.x0 = e.x; e.z0 = mz[a] - 0.6 - 1.5 * i; e.z = e.z0
 				espec.append(e)
@@ -681,7 +682,7 @@ func _fecha_onda() -> void:
 	if not v: return
 	var o := onda + 2; var av := []; for s in [D.EVENTOS[P.ev][1], D.TURMAS.get(P.turma, "")]: if s: av.append(s)
 	v.aviso("Onda %d%s" % [o, (": chefão" if D.eh_final(o - 1) else ": chefe") if D.eh_chefe(o - 1) else ""], "escolha um lado: você só leva um prêmio" if d.size() else ", ".join(av), corre, "" if perdeuOnda else "Onda perfeita!")
-func soco() -> float: return 0.4 if novato else 1.0 # força dos golpes do chefe
+func soco() -> float: return D.SOCO_NOVATO[vitorias] if novato else 1.0 # força dos golpes do chefe
 # o golpe avisado pega quem está em x?
 func atinge(a: Aviso, x: float, r: float) -> bool:
 	if a.faixa: return (-1 if x < -MEIO else 1 if x > MEIO else 0) == a.lado
@@ -736,7 +737,7 @@ func _passo_chefe(dt: float, vel: float, queima: float, r: float, ws: float) -> 
 		if catk <= 0:
 			catk = 0.5
 			if faixa: perde_defesa(3 if cfinal else 2, mx[0])
-			else: var q := perde_tropas(inteiro(soco() * (9 if cfinal else 5) * (1 - pp("pesado")))); if v: burst(squadX, 0.6, SZ - r, AZUL, 10); v.shake = 0.5; if q: texto("-%d" % q, squadX, 2.4, SZ, "ffb0b8")
+			else: var q := perde_tropas(inteiro(soco() * (9 if cfinal else 5) * (1 - pp("pesado")) * (1 - pp("armadura") * 0.5))); if v: burst(squadX, 0.6, SZ - r, AZUL, 10); v.shake = 0.5; if q: texto("-%d" % q, squadX, 2.4, SZ, "ffb0b8")
 	mx[0] += (clampf(squadX, -1.2, 1.2) - mx[0]) * minf(1, dt * 1.2)
 func pega_portao(p: Painel) -> void:
 	var q := p.v; portoesPegos += 1
@@ -850,7 +851,7 @@ func da_poder(k: String, q := 1) -> void:
 	var antes: int = rp.get(k, 0); rp[k] = mini(teto(k), antes + q); q = rp[k] - antes; if v: v.viu(k, 2)
 	match k:
 		"recrutas": ganha_tropas(int(val(k, q)))
-		"muralha": defesa += int(val(k, q))
+		"muralha": defesa += int(val(k, q)); ganha_tropas(D.MURALHA_TROPAS * q)
 		"sagrado": sagrado += int(val(k, q))
 		"fenix": if not antes: fenix = true
 		"vidro": defesa = ceili(defesa / 2.0)

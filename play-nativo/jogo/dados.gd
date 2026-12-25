@@ -25,7 +25,7 @@ const HEROIS := {
 	cacador = {nome = "Caçador", hab = "Bumerangue gigante", d = "Varre a pista na ida e na volta", cada = 7.0, som = "tiro_cavaleiro"},
 }
 # força do especial: vidas de monstro comum da onda + parte do exército
-const ESPECIAL := {besteiro = Vector2(1.6, 0.32), maga = Vector2(1.5, 0.3), artilheira = Vector2(5.2, 1.3), cacador = Vector2(1.0, 0.17)}
+const ESPECIAL := {besteiro = Vector2(1.5, 0.3), maga = Vector2(2.8, 0.56), artilheira = Vector2(5.2, 1.3), cacador = Vector2(0.94, 0.16)}
 # cartas de cada herói, que mudam o ataque especial dele. Cada nível também soma CARTA_DANO de dano ao especial. Só aparecem para quem está jogando com ele.
 const CARTA_DANO := 0.5
 const CARTAS := {
@@ -47,7 +47,8 @@ const CHEFES := {
 }
 const FARDAS := [[40, "Capas!"], [100, "Armaduras!"], [200, "Tropa dourada!"]] # a partir de quantos soldados o visual do exército muda. Não muda a força.
 const CHEIA := 1.5 # a horda tem 1,5 vez mais monstros, cada um com menos vida e valendo menos
-const VIDA_NOVATO := 0.6 # vida dos monstros no Normal até a primeira vitória
+const VIDA_NOVATO := [0.6, 0.7, 0.82] # vida dos monstros no Normal conforme as vitórias nele: a dificuldade cheia chega depois da terceira
+const SOCO_NOVATO := [0.4, 0.55, 0.8] # força dos golpes do chefe nas mesmas partidas
 const ALIADOS := {mago = "Mago", canhao = "Canhão"}
 const MODIF := {
 	neblina = {t = "Neblina", d = "Você enxerga menos longe", pts = 1.1}, veloz = {t = "Horda veloz", d = "Todos andam 10% mais rápido", pts = 1.2}, gigantes = {t = "Gigantes", d = "Uma elite a mais por onda", pts = 1.2},
@@ -67,18 +68,30 @@ const TIPO_H := [1.2, 1.25, 1.35, 1.45]
 const RARO := [{t = "", n = 1}, {t = "Raro", n = 2}, {t = "Lendário", n = 3}]
 const A_CADA := 4 # a cada 4 níveis, a escolha é entre especiais
 
+# cartas que os robôs mostraram fracas demais: valor por nível no lugar do que está em jogo.json
+const MURALHA_TROPAS := 8
+const FORTES := {
+	emboscada = {v = 45, txt = ["+45%", "+90%", "+135%", "+180%", "+225%"]},
+	elites = {v = 55, txt = ["+55%", "+110%", "+165%", "+220%", "+275%"]},
+	perfura = {v = 20, txt = ["+20%", "+40%", "+60%", "+80%", "+100%"]},
+	dourado = {v = 20, txt = ["+20%", "+40%", "+60%"]},
+	fenix = {v = 45, txt = ["45", "90", "135"]},
+	armadura = {v = 18, d = "Chance de não perder tropa ao encostar. Com o chefe, vale a metade", txt = ["+18%", "+36%", "+54%", "+72%", "+90%"]},
+	muralha = {d = "Defesa e tropas na hora", txt = ["+5 e 8 tropas", "+10 e 16 tropas", "+15 e 24 tropas", "+20 e 32 tropas", "+25 e 40 tropas"]},
+}
 static var _j := {}
 static func jogo() -> Dictionary:
 	if _j.is_empty():
 		_j = JSON.parse_string(FileAccess.get_file_as_string("res://jogo/dados/jogo.json")); _j.cores.heroi = "#b3247a"
 		var R: Dictionary = _j.poderes.reforcos; R.v = 0.5; R.txt = ["+0,5%", "+1%", "+1,5%", "+2%", "+2,5%"] # com a horda maior há mais abates
+		for k in FORTES: _j.poderes[k].merge(FORTES[k], true)
 		for k in CARTAS: var C: Dictionary = CARTAS[k].duplicate(); C.merge({g = "heroi", ja = false, pede = "", teto = C.txt.size()}); _j.poderes[k] = C
 	return _j
 static func alem(L: Array, o: int, x: float) -> float: return L[o] if o < ONDAS else L[ONDAS - 1] * pow(x, o - ONDAS + 1) # modo infinito: continua crescendo
 static func qtd_de(o: int) -> float: return minf(720, alem(QTD, o, 1.07) + (100 if o >= ONDAS else 0))
 static func eh_chefe(o: int) -> bool: return o % 4 == 3
 static func eh_final(o: int) -> bool: return o % 8 == 7
-static func vida_chefe(o: int) -> float: return CHEFE[o >> 2] if o < ONDAS else CHEFE[1] * pow(1.4, o - ONDAS + 1)
+static func vida_chefe(o: int) -> float: return CHEFE[o >> 2] if o < ONDAS else CHEFE[1] * pow(1.28, o - ONDAS + 1)
 static func pesa(v: float, o: int) -> float: return 1 + (v - 1) * RAMPA[clampi(o, 0, 7)] # a dificuldade entra aos poucos
 static func abates_para(n: int) -> int: return 28 + 27 * n
 static func patente(p: float) -> String:

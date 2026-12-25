@@ -33,7 +33,7 @@ func media(p: Dictionary, f: Callable, q := 4000) -> float:
 	return s / q
 func _explode(h: String): var e = g.Especial.new(); e.tipo = h; e.z0 = -10.0; e.t = 9; return e # já no ponto da explosão
 func _init() -> void:
-	T("Projétil Forte 1", med({pontas = 1}, 0), 1.2); T("Olho de Águia 2", med({olho = 2}, 0), 1.2); T("Olho+Certeiro", med({olho = 5, certeiro = 1}, 0), 1.9); T("Elites", med({elites = 1}, 1), 1.35); T("Chefes", med({chefes = 1}, 2), 1.3); T("Emboscada", med({emboscada = 1}, 0, 1e9), 1.28); T("Golpe Final", med({golpe = 1}, 0, 1e8), 1.28); T("Quebra Tudo", med({negocio = 1}, 3), 1.35); T("Vidro", med({vidro = 1}, 0), 1.6); T("Colosso", med({colosso = 1}, 2), 1.8); T("Gelo dano", med({gelo = 1}, 0, 6e8, 9), 1.5)
+	T("Projétil Forte 1", med({pontas = 1}, 0), 1.2); T("Olho de Águia 2", med({olho = 2}, 0), 1.2); T("Olho+Certeiro", med({olho = 5, certeiro = 1}, 0), 1.9); T("Elites", med({elites = 1}, 1), 1.55); T("Chefes", med({chefes = 1}, 2), 1.3); T("Emboscada", med({emboscada = 1}, 0, 1e9), 1.45); T("Golpe Final", med({golpe = 1}, 0, 1e8), 1.28); T("Quebra Tudo", med({negocio = 1}, 3), 1.35); T("Vidro", med({vidro = 1}, 0), 1.6); T("Colosso", med({colosso = 1}, 2), 1.8); T("Gelo dano", med({gelo = 1}, 0, 6e8, 9), 1.5)
 	var base := tiros({}); for h in g.D.HEROIS: T("Mesmo ritmo: " + h, tiros({}, h) / base, 1.0, 0.03)
 	T("Mãos Rápidas", tiros({maos = 1}) / base, 1.15); T("Projétil Duplo", tiros({dupla = 3}) / base, 1.42); T("Pressa", tiros({pressa = 1}) / base, 1.4); T("Fúria", tiros({furia = 1}, "besteiro", true) / base, 1.4); T("Leque chance", (tiros({leque = 1}) / base - 1) / 2, 0.16, 0.2)
 	var v0 := anda({}); T("Lama 2", anda({lama = 2}) / v0, 0.9); T("Pressa horda", anda({pressa = 1}) / v0, 1.12)
@@ -46,7 +46,7 @@ func _init() -> void:
 	for i in 150:
 		liga({dourado = 3}); g.onda = 0; g.tira_laterais(); g.plano.ondas[0].ev = "nada"; g._poe_laterais(g.plano.ondas[0], "nada", 1.0)
 		for p in g.portoes: if not p.alvo: tt += 1; q += 1 if p.v == 5 else 0
-	T("Portão dourado", q / tt, 0.3)
+	T("Portão dourado", q / tt, 0.6)
 	var ch := func(p: Dictionary) -> float: pula(3, 30); vazia(); g.rp = p; g.onda = 2; g.comeca_onda(); return g.mmax[0]
 	T("Destino", ch.call({destino = 1}) / ch.call({}), 0.85); liga({sagrado = 1}); g.sagrado = 0; g.onda = 1; g.comeca_onda(); T("Sagrado", g.sagrado, 8)
 	# cartas dos heróis: quantos saem, tamanho, tempo e dano
@@ -57,10 +57,17 @@ func _init() -> void:
 	var acerta := func(h: String, p: Dictionary, x: float) -> float: liga(p, h); var i := alvo(x); g._anda_especial(_explode(h), 0); return float(g.mhp[i] < 1e9)
 	for x in [["maga", {}, 2.4, 1], ["maga", {m_area = 3}, 2.4, 1.6], ["artilheira", {}, 2.7, 1], ["artilheira", {a_area = 2}, 2.7, 1.3]]: T("área %s %s dentro" % [x[0], x[1]], acerta.call(x[0], x[1], x[2] * x[3] * 0.97), 1); T("área %s %s fora" % [x[0], x[1]], acerta.call(x[0], x[1], x[2] * x[3] * 1.03), 0)
 	for k in g.D.CARTAS: liga({}, "besteiro"); T("carta %s só para o herói" % k, float(g._opcoes("n").has(k)), float(g.D.CARTAS[k].heroi == "besteiro"))
+	# cartas reforçadas: Muralha dá defesa e tropas, Armadura também segura o chefe encostado
+	liga({}); g.n = 50; var df: int = g.defesa; g.da_poder("muralha", 2); T("Muralha 2, tropas", g.n - 50, 16, 0); T("Muralha 2, defesa", g.defesa - df, 10, 0)
+	var bate := func(p: Dictionary) -> float:
+		var tot := 0
+		for i in 300: pula(8, 300); g.rp = p; g.lista.clear(); g.mz[0] = g.SZ - g.raio - 1.3; g.catk = 0; g.cmira = 99; var antes: int = g.n; g._passo_chefe(0.01, 1, 0, g.raio, 0); tot += antes - g.n
+		return tot / 300.0
+	T("Armadura 5, chefe encostado", bate.call({armadura = 5}) / bate.call({}), 0.55, 0.05)
 	# chefes: cada golpe tem saída, e o novato encara monstros mais fracos
 	for c in g.D.CHEFES:
 		for x in [-4.75, -2.0, 0.0, 2.0, 4.75]: for vez in 20: pula(8, 300); g.ctipo = c; g.squadX = x; g.faixa = -1 if x < -3 else 1 if x > 3 else 0; var a = g._mira(); if not g.atinge(a, x, g.raio) or not [-4.75, -2.4, 0.0, 2.4, 4.75].any(func(y): return not g.atinge(a, y, g.raio)): mal += 1; print("ERRADO golpe sem saída ou que não mira: ", c, " ", x)
-	g.nova_partida(0, 1, "partida", "besteiro", true); T("novato", g.dif.vida, g.D.VIDA_NOVATO); g.nova_partida(1, 1, "partida", "besteiro", true); T("novato só no Normal", g.dif.vida, g.D.DIFS[1].vida)
+	g.nova_partida(0, 1, "partida", "besteiro", 0); T("novato", g.dif.vida, g.D.VIDA_NOVATO[0]); g.nova_partida(0, 1, "partida", "besteiro", 3); T("Normal cheio depois de 3 vitórias", g.dif.vida, g.D.DIFS[0].vida); g.nova_partida(1, 1, "partida", "besteiro", 0); T("novato só no Normal", g.dif.vida, g.D.DIFS[1].vida)
 	# regras, uma a uma
 	for x in [["escudos", 1], ["corredores", 2], ["bombas", 3], ["bombas", 4]]: pula(5, 50, "besteiro", "", x[0]); T("turma %s tem especiais" % x[0], float(Array(g.lista).any(func(i): return g.mtipo[i] == x[1])), 1)
 	pula(5, 50, "besteiro", "", "bombas"); var b: int = g.barris[0]; var viz := []; for i in g.lista: if i != b and (g.mx[i] - g.mx[b]) ** 2 + (g.mz[i] - g.mz[b]) ** 2 < 2.7 ** 2: viz.append([i, g.mhp[i]])

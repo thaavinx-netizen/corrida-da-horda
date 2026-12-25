@@ -2,7 +2,7 @@ extends SceneTree
 var troca := {}
 # Joga sozinho, sem desenhar, para medir o equilíbrio e conferir as regras contra o jogo atual (site/play).
 # Uso: godot --headless --path . -s ferramentas/testes/robo.gd -- partidas dificuldades robos [modo] [heroi]     ex.: 80 0,1,2,3 0,1,2
-# Para experimentar números sem mexer no jogo, no fim da linha: vida=0.95 (vida dos monstros), esp=2,0.3 (força do especial), novato=1 (antes da primeira vitória), cheia=1 (horda menor)
+# Para experimentar números sem mexer no jogo, no fim da linha: vida=0.95 (vida dos monstros), esp=2,0.3 (força do especial), novato=0 (quantas vitórias já tem no Normal), cheia=1 (horda menor), arquivo=/tmp/x.jsonl (uma linha por partida, com as cartas e o dano de cada uma)
 #      godot --headless --path . -s ferramentas/testes/robo.gd -- planos      mostra o que sai em cada semente
 const Regras := preload("res://jogo/regras.gd")
 const D := preload("res://jogo/dados.gd")
@@ -34,12 +34,12 @@ func salvo(g, pega: Callable) -> float: # o lugar seguro mais perto
 func nota(g, c: Dictionary) -> float: return (8 if c.k == "recrutas" and g.onda < 3 else NOTAS.get(c.k, 2)) + c.r * 3 + (3 if g.parceiro(c.k) else 0)
 
 func joga(g, d: int, h: int, modo: String, heroi: String) -> Dictionary: # h: 0 iniciante, 1 regular, 2 bom
-	g.nova_partida(d, -1, modo, heroi, troca.has("novato")); g.cheia = float(troca.get("cheia", D.CHEIA))
+	g.nova_partida(d, -1, modo, heroi, int(troca.novato) if troca.has("novato") else 99); g.cheia = float(troca.get("cheia", D.CHEIA))
 	if troca.has("semcartas"): g.rban.append_array(D.CARTAS.keys())
 	if troca.has("vida"): g.dif = g.dif.duplicate(); g.dif.vida = float(troca.vida)
 	if troca.has("esp"): g.forca = {heroi: Vector2(float(troca.esp.get_slice(",", 0)), float(troca.esp.get_slice(",", 1)))}
 	var dt := 1.0 / 30; var prox := 0.0; var reac: float = [0.9, 0.5, 0.25][h]; var erro: float = [0.25, 0.1, 0.02][h]; var folga: float = [7.0, 6.5, 5.0][h]; var vista: float = [1.2, 0.7, 0.35][h]; var atento: float = [0.5, 0.8, 0.97][h]
-	var avT := 0.0; var vi = null; var desvia := false; var it := 0
+	var cartas := []; var avT := 0.0; var vi = null; var desvia := false; var it := 0
 	while g.estado == "jogo" and it < 36000:
 		it += 1
 		if g.rf.size():
@@ -47,7 +47,7 @@ func joga(g, d: int, h: int, modo: String, heroi: String) -> Dictionary: # h: 0 
 			while g.escolhendo:
 				var c: Dictionary = g.ro.pick_random()
 				if h == 2 or (h == 1 and randf() < 0.6): for o in g.ro: if nota(g, o) > nota(g, c): c = o
-				g.pega(c.k)
+				cartas.append([c.k, c.r, g.onda + 1]); g.pega(c.k)
 		var av = g.cav; if av != vi: vi = av; avT = g.tempo; desvia = randf() < atento
 		if g.tempo >= prox or (av and desvia and g.tempo - avT > vista):
 			prox = g.tempo + reac * (0.7 + randf() * 0.6); var z := -99.0; var v := 0.0; var primeiro := -1
@@ -77,4 +77,7 @@ func joga(g, d: int, h: int, modo: String, heroi: String) -> Dictionary: # h: 0 
 			if randf() < erro: x = [-g.LADO, 0, g.LADO].pick_random()
 			g.alvoX = clampf(x, -g.LADO, g.LADO)
 		g.passo(dt)
+	if troca.has("arquivo"):
+		var a := FileAccess.open(troca.arquivo, FileAccess.READ_WRITE) if FileAccess.file_exists(troca.arquivo) else FileAccess.open(troca.arquivo, FileAccess.WRITE); a.seek_end()
+		a.store_line(JSON.stringify({heroi = heroi, d = d, robo = h, modo = modo, novato = troca.has("novato"), v = g.estado == "venceu", vivo = g.estado == "jogo", onda = g.onda + 1, tempo = g.tempo, pontos = g.pontos, tropas = g.maxTropas, defesa = g.defesa, motivo = g.resumo.get("motivo", ""), chefe = g.ctipo if g.chefe else "", mod = g.plano.mod, cen = g.plano.cen, cartas = cartas, dano = g.dano, tudo = g.danoTudo, aliados = g.aliados})); a.close()
 	return {v = g.estado == "venceu", onda = g.onda + 1, tempo = g.tempo, pontos = g.pontos, tropas = g.maxTropas, nivel = g.rn, abates = g.abates, defesa = g.defesa, combo = g.maiorCombo, fim = "%s%d%s" % [g.resumo.motivo.left(1), g.onda + 1, g.ctipo[0] if g.chefe else ""], esp = 100.0 * g.dano.get("hab", 0.0) / maxf(1, g.danoTudo)}

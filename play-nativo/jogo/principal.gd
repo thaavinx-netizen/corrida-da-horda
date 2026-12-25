@@ -38,7 +38,6 @@ func _ready() -> void:
 func _tela() -> void:
 	var q := get_viewport().get_visible_rect().size; var t := Vector2(get_window().size); RenderingServer.global_shader_parameter_set("grossura", 1.3 * (t.x / 390.0 if q.x < q.y else t.y / 390.0) * get_viewport().scaling_3d_scale)
 
-func _novato() -> bool: return s.d.venceu[0] == 0
 func ajusta() -> void: # "menos efeitos": menos nitidez e malha simplificada mais cedo
 	leve = s.d.aj.leve; r.cheia = 1.0 if leve else D.CHEIA; longe_z = -9.0 if leve else -20.0; var V := get_viewport(); V.scaling_3d_scale = 0.7 if leve else 1.0; if leve or OS.has_feature("teste"): V.msaa_3d = Viewport.MSAA_DISABLED
 	else: V.msaa_3d = Viewport.MSAA_4X
@@ -86,7 +85,7 @@ func acabou() -> void:
 func joga() -> void:
 	r.voltas = 0
 	if s.d.modo == "diario": var o := s.do_dia(); r.nova_partida(s.DIF_DIA, o.s, "diario", o.heroi)
-	else: r.nova_partida(int(s.d.dif), -1, s.d.modo, s.d.heroi, _novato())
+	else: r.nova_partida(int(s.d.dif), -1, s.d.modo, s.d.heroi, int(s.d.venceu[0]))
 	_entra()
 func continua() -> void: var m: Dictionary = s.d.meio; m.voltas = int(m.voltas) + 1; s.grava(); r.retoma_partida(m.duplicate(true)); _entra()
 func _entra() -> void:
