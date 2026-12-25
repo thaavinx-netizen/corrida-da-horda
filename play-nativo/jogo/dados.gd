@@ -11,9 +11,9 @@ const TROPAS := [8.0, 10.0, 14.0, 18.0, 22.0, 28.0, 34.0, 40.0]
 const CHEFE := [1200.0, 23000.0]
 const RAMPA := [0.0, 0.3, 0.5, 0.65, 0.8, 0.9, 1.0, 1.0]
 const DIFS := [
-	{nome = "Normal", d = "Para aprender", cor = "2b8a3e", vida = 0.98, qtd = 1.0, vel = 1.0, pts = 1.0, luz = Vector3(0, 0, 0)},
-	{nome = "Difícil", d = "Mais forte", cor = "2f7bff", vida = 1.12, qtd = 1.1, vel = 1.05, pts = 1.5, luz = Vector3(0.02, 0.05, 0.2)},
-	{nome = "Pesadelo", d = "Erro custa caro", cor = "7a2ff0", vida = 1.7, qtd = 1.2, vel = 1.1, pts = 2.2, luz = Vector3(0.14, 0.02, 0.26)},
+	{nome = "Normal", d = "Para aprender", cor = "2b8a3e", vida = 0.95, qtd = 1.0, vel = 1.0, pts = 1.0, luz = Vector3(0, 0, 0)},
+	{nome = "Difícil", d = "Mais forte", cor = "2f7bff", vida = 1.07, qtd = 1.1, vel = 1.05, pts = 1.5, luz = Vector3(0.02, 0.05, 0.2)},
+	{nome = "Pesadelo", d = "Erro custa caro", cor = "7a2ff0", vida = 1.72, qtd = 1.2, vel = 1.1, pts = 2.2, luz = Vector3(0.14, 0.02, 0.26)},
 	{nome = "Inferno", d = "Só os melhores", cor = "d7263d", vida = 2.05, qtd = 1.3, vel = 1.15, pts = 3.0, luz = Vector3(0.32, 0.02, 0.02)},
 ]
 const PATENTES := [[0, "Recruta"], [20000, "Bronze"], [70000, "Prata"], [120000, "Ouro"], [180000, "Platina"], [260000, "Diamante"], [360000, "Lenda"]]
@@ -48,7 +48,7 @@ const CHEFES := {
 const FARDAS := [[40, "Capas!"], [100, "Armaduras!"], [200, "Tropa dourada!"]] # a partir de quantos soldados o visual do exército muda. Não muda a força.
 const CHEIA := 1.5 # a horda tem 1,5 vez mais monstros, cada um com menos vida e valendo menos
 const VIDA_NOVATO := 0.6 # vida dos monstros no Normal até a primeira vitória
-const ALIADOS := {mago = "Mago", lanceiro = "Lanceiro", canhao = "Canhão"}
+const ALIADOS := {mago = "Mago", canhao = "Canhão"}
 const MODIF := {
 	neblina = {t = "Neblina", d = "Você enxerga menos longe", pts = 1.1}, veloz = {t = "Horda veloz", d = "Todos andam 10% mais rápido", pts = 1.2}, gigantes = {t = "Gigantes", d = "Uma elite a mais por onda", pts = 1.2},
 	ouro = {t = "Febre do ouro", d = "Gold em dobro", pts = 1.0}, arsenal = {t = "Arsenal", d = "Você começa com um poder especial", pts = 0.9}, escassez = {t = "Escassez", d = "Menos portões de tropas", pts = 1.25},
@@ -118,5 +118,5 @@ class Plano extends RefCounted:
 		var lados: Array = m.call([1, 1, 1, -1, -1, -1, -1]); var tu: Array = m.call(["escudos", "escudos", "corredores", "corredores", "bombas", "bombas"]); var al: Array = m.call(ALIADOS.keys()); var mi: Array = m.call([1, 1, 1, 0, 0, 0, 0]); var du: Array = m.call([["tropas", "poder"], ["aliado", "escudo"], ["tropas", "aliado"]])
 		for i in ONDAS:
 			var p: String = "tropas" if i == 0 or i == 7 else pr.pop_back()
-			var o := {ev = "nada" if i in [0, 3, 7] else ev.pop_back(), premio = p, lado = lados.pop_back() if i else -1, forma = "bau" if p == "bau" else "gaiola" if p == "aliado" else formas[i % 3], ali = al[i % 3]}
-			o.turma = "" if i == 0 else tu.pop_back() if tu.size() else "escudos"; o.misterio = mi.pop_back() if i else 0; o.sorte = sorte.r(); o.dupla = du.pop_back() if i in [1, 3, 5] else []; o.ali2 = al[(i + 1) % 3]; ondas.append(o)
+			var o := {ev = "nada" if i in [0, 3, 7] else ev.pop_back(), premio = p, lado = lados.pop_back() if i else -1, forma = "bau" if p == "bau" else "gaiola" if p == "aliado" else formas[i % 3], ali = al[i % 2]}
+			o.turma = "" if i == 0 else tu.pop_back() if tu.size() else "escudos"; o.misterio = mi.pop_back() if i else 0; o.sorte = sorte.r(); o.dupla = du.pop_back() if i in [1, 3, 5] else []; o.ali2 = al[(i + 1) % 2]; ondas.append(o)

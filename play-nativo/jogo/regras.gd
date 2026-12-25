@@ -82,9 +82,9 @@ var chefesMortos := 0
 var quebrados := 0
 var portoesPegos := 0
 var dano := {}
-var aliados := {mago = 0, lanceiro = 0, canhao = 0}
-var aliT := {mago = 2.0, lanceiro = 1.0, canhao = 3.0}
-var aliF := {mago = 0.0, lanceiro = 0.0, canhao = 0.0}
+var aliados := {mago = 0, canhao = 0}
+var aliT := {mago = 2.0, canhao = 3.0}
+var aliF := {mago = 0.0, canhao = 0.0}
 var estreita := false
 var voltas := 0 # quantas vezes esta partida já foi retomada
 var retomada := false # a onda retomada não dá de novo os bônus de começo de onda
@@ -152,7 +152,7 @@ func nova_partida(d: int, sem := -1, m := "partida", h := "besteiro", nov := fal
 	novato = nov and d == 0 and m == "partida"; nd = d; dif = D.DIFS[d]; if novato: dif = dif.duplicate(); dif.vida = D.VIDA_NOVATO
 	modo = m; heroi = h; semente = sem if sem >= 0 else randi(); plano = D.Plano.new(semente); modif = D.MODIF[plano.mod]; limpa_cena(); zera_poderes()
 	n = 1; defesa = D.DEFESA; squadX = 0; alvoX = 0; faixa = 0; tiroT = 0; pontos = 0; abates = 0; tempo = 0; maxTropas = 1; sagrado = 0; fenix = false; furiaT = 0; lento = 0; raioT = 1; chuvaT = 4; onda = -1; corre = 0.8; limpaT = 0; ritmo = 1; pausado = false; perigo = 0
-	espT = D.HEROIS[h].cada; especiais = 0; espMortes = 0; danoTudo = 0; comboN = 0; comboT = 0; maiorCombo = 0; perfeitas = 0; chefesMortos = 0; quebrados = 0; portoesPegos = 0; perdeuOnda = false; semPerder = true; dano = {}; aliados = {mago = 0, lanceiro = 0, canhao = 0}; aliT = {mago = 2.0, lanceiro = 1.0, canhao = 3.0}; aliF = {mago = 0.0, lanceiro = 0.0, canhao = 0.0}; estreita = false; retomada = false; resumo = {}
+	espT = D.HEROIS[h].cada; especiais = 0; espMortes = 0; danoTudo = 0; comboN = 0; comboT = 0; maiorCombo = 0; perfeitas = 0; chefesMortos = 0; quebrados = 0; portoesPegos = 0; perdeuOnda = false; semPerder = true; dano = {}; aliados = {mago = 0, canhao = 0}; aliT = {mago = 2.0, canhao = 3.0}; aliF = {mago = 0.0, canhao = 0.0}; estreita = false; retomada = false; resumo = {}
 	uz.fill(SZ); ux.fill(0); uh.fill(0); ug.fill(0)
 	if plano.mod == "arsenal": rf.append("e")
 	formacao(); estado = "jogo"
@@ -175,7 +175,9 @@ func retoma_partida(m: Dictionary) -> void:
 		else: set(k, x)
 	for k in rp: rp[k] = int(rp[k])
 	for o in ro: o.r = int(o.r)
-	for k in aliados: aliados[k] = int(aliados[k])
+	for k in aliados.keys(): # uma partida guardada antes pode trazer o Lanceiro, que saiu
+		if D.ALIADOS.has(k): aliados[k] = int(aliados[k])
+		else: aliados.erase(k)
 	onda -= 1; retomada = true; formacao(); corre = 1.6
 
 func solta(p: Painel) -> void:
@@ -522,19 +524,14 @@ func _poderes_no_tempo(dt: float) -> void:
 		chuvaT -= dt
 		if chuvaT <= 0: var a := frente(); if a >= 0 and mz[a] > -42: chuvaT = 8; _chove(int(pw("chuva")), a)
 	# aliados: atacam sozinhos a frente da horda, em qualquer faixa
-	var base := 0.5 * n + 2.5 * hpDano
+	var base := 0.8 * n + 4 * hpDano
 	for k in aliados:
 		aliF[k] -= dt; if not aliados[k] or corre: continue
 		aliT[k] -= dt * aliados[k]; if aliT[k] > 0: continue
 		var a := frente(); if a < 0 or mz[a] < -36: aliT[k] = 0.3; continue
-		aliT[k] = {mago = 2.8, lanceiro = 2.2, canhao = 4.6}[k]; aliF[k] = 0.5; var x := mx[a]; var fzz := mz[a]; var z := fzz - (1.5 if k == "canhao" else 0.5)
-		if k == "lanceiro":
-			for i in lista: if mhp[i] > 0 and not mpast[i] and absf(mx[i] - x) < 0.6 and mz[i] > fzz - 9: fere(i, base * 0.8, "lanceiro")
-			if chefe and mhp[0] > 0 and absf(mx[0] - x) < 1.6 and mz[0] > fzz - 9: fere(0, base * 2, "lanceiro")
-			if v: for i in 6: sfx("exP", x, 0.7, fzz - i * 1.5, 0.8, 0.25 + i * 0.03)
-		else:
-			var mago: bool = k == "mago"; var r := 1.8 if mago else 2.7; if v: som("magia" if mago else "explode"); sfx("exM" if mago else "exG", x, 1, z, r * 1.7, 0.4, 0, 0.6); burst(x, 1, z, AZUL if mago else AMAR, 12, 1.2)
-			area(x, z, r, base * (1.0 if mago else 1.6), -1, k)
+		aliT[k] = {mago = 2.8, canhao = 4.6}[k]; aliF[k] = 0.5; var x := mx[a]; var fzz := mz[a]; var z := fzz - (1.5 if k == "canhao" else 0.5)
+		var mago: bool = k == "mago"; var r := 1.8 if mago else 2.7; if v: som("magia" if mago else "explode"); sfx("exM" if mago else "exG", x, 1, z, r * 1.7, 0.4, 0, 0.6); burst(x, 1, z, AZUL if mago else AMAR, 12, 1.2)
+		area(x, z, r, base * (1.0 if mago else 1.6), -1, k)
 
 # ---------- ataque especial do herói: sai sozinho ----------
 class Especial extends RefCounted:
@@ -665,7 +662,7 @@ func passo(dt: float) -> void:
 	elif defesa <= 0: termina(false, "A horda passou")
 func _encosta(i: int) -> void: # monstro bate no exército e morre
 	some(i); var tipo := mtipo[i]; var el := melite[i] == 1; var x := mx[i]; var z := mz[i]
-	var q := inteiro((6 + 2 * mini(12, onda)) * (1 - pp("pesado")) * (0.75 if aliados.lanceiro else 1.0)) if el else 4 if tipo == BOMBA or tipo == BARRIL else 3 if tipo == ESCUDO else 0 if sorte(pp("armadura")) else inteiro(1 / cheia) if tipo == COMUM else 1
+	var q := inteiro((6 + 2 * mini(12, onda)) * (1 - pp("pesado"))) if el else 4 if tipo == BOMBA or tipo == BARRIL else 3 if tipo == ESCUDO else 0 if sorte(pp("armadura")) else inteiro(1 / cheia) if tipo == COMUM else 1
 	if q and sagrado > 0: sagrado -= 1; q = 0; burst(x, 0.8, z, AMAR, 5)
 	q = perde_tropas(q); if not v: return
 	if tipo == BARRIL or tipo == BOMBA: sfx("exG", x, 1, z, 3, 0.4)

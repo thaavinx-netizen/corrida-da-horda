@@ -23,7 +23,7 @@ func _roda() -> void:
 			"comeco": onda(1, 1); r.n = 3; r.formacao(); anda(140)
 			"campo", "neve", "deserto", "vulcao": onda(3, 60, ["besteiro", "maga", "cacador", "artilheira"][r.D.CENARIOS.keys().find(c)], "ouro", c, "", "bombas"); anda(110)
 			"meio": onda(3, 60, "maga", "ouro", "neve", "", "bombas"); anda(150)
-			"cheia": onda(7, 260, "artilheira", "ouro", "deserto", "", "corredores"); r.rp = {fogo = 1, gelo = 3, leque = 2, dupla = 3}; r.aliados = {mago = 1, lanceiro = 1, canhao = 2}; anda(230)
+			"cheia": onda(7, 260, "artilheira", "ouro", "deserto", "", "corredores"); r.rp = {fogo = 1, gelo = 3, leque = 2, dupla = 3}; r.aliados = {mago = 1, canhao = 2}; anda(230)
 			"chefe": onda(4, 120, "cacador", "ouro", "vulcao"); r.lista.clear(); J.limpa(); r.mz[0] = -9; r.cmira = 0.5; anda(30)
 			"golem", "dragao", "orc":
 				for q in 2: onda(4, 230, "maga" if c == "dragao" else "besteiro", "ouro", "campo"); r.plano.chefes = [c, c, c]; r.onda = 2; r.corre = 0.01; anda(2); r.lista.clear(); J.limpa(); r.mz[0] = -10; r.alvoX = 0.8; r.cmira = 0.4; anda(50 if q == 0 else 68); await foto(A[0], "%s%d" % [c, q])

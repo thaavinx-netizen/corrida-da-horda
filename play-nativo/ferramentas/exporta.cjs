@@ -12,7 +12,7 @@ bon = troca(bon, 'return { mesh, n: 0,', 'return { M, clipes, D, L, N, T, alto, 
 (async () => {
   const b = await chromium.launch(), p = await b.newPage(); p.on('pageerror', e => { throw e; });
   await p.setContent('<canvas></canvas>'); await p.addScriptTag({ content: play('lib/three.min.js') }); await p.addScriptTag({ content: bon + ';window.BONECOS=BONECOS' });
-  const quem = { goblin: 'm', esqueleto: 'm', xama: 'm', ciclope: 'm', escudeiro: 'm', corredor: 'm', bombardeiro: 'm', elite: 'm', besteiro: 'h', maga: 'h', artilheira: 'h', cacador: 'h', lanceiro: 'h', orc: 'c', golem: 'c', dragao: 'c' };
+  const quem = { goblin: 'm', esqueleto: 'm', xama: 'm', ciclope: 'm', escudeiro: 'm', corredor: 'm', bombardeiro: 'm', elite: 'm', besteiro: 'h', maga: 'h', artilheira: 'h', cacador: 'h', orc: 'c', golem: 'c', dragao: 'c' };
   const nomes = { m: ['anda', 'bate', 'voa'], h: ['anda', 'bate', 'para'], c: ['anda', 'bate', 'morrer'] }, elenco = {};
   for (const id in quem) {
     const r = await p.evaluate(([id, cl]) => {

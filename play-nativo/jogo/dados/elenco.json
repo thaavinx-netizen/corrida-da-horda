@@ -299,31 +299,6 @@
   "vLonge": 1129,
   "bytes": 3176622
  },
- "lanceiro": {
-  "n": 1222,
-  "alto": 65,
-  "clipes": {
-   "anda": {
-    "f0": 0,
-    "n": 16,
-    "fica": false
-   },
-   "bate": {
-    "f0": 16,
-    "n": 18,
-    "fica": true
-   },
-   "para": {
-    "f0": 34,
-    "n": 20,
-    "fica": false
-   }
-  },
-  "perto": 4860,
-  "longe": 3330,
-  "vLonge": 596,
-  "bytes": 1103830
- },
  "orc": {
   "n": 7634,
   "alto": 478,

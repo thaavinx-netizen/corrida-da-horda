@@ -47,7 +47,7 @@ func ajusta() -> void: # "menos efeitos": menos nitidez e malha simplificada mai
 # Desenha uma vez tudo que pode aparecer, atrás da tela de abertura. Sem isso, a primeira explosão ou o primeiro chefe engasga.
 func _aquece() -> void:
 	for k in D.HEROIS: _tropa(k)
-	_tropa("lanceiro"); var nos := []
+	var nos := []
 	for q in 3:
 		for M in perto + soltos + tropas.values() + chefoes.values(): M.poe(0, 0, -10, 1, "anda", 0); M.fim()
 		for M in longe: M.poe(0, 0, -20, 1, "anda", 0); M.fim()
@@ -251,7 +251,7 @@ func _desenha_exercito(ws: float) -> void:
 		var h: float = r.uh[i]; var f := i * 0.37; var g := maxf(0, r.ug[i]) * 8; G.poe(r.ux[i], 0, r.uz[i], h if i else h * 1.3, "anda" if anda else "bate", r.t * 1.4 + f if anda else fposmod(r.t * 1.3 + f, 1.0), PI - 0.2, 19.0 if furia and g < 1 else floorf(g))
 	if r.estado == "jogo": # aliados ao lado e atrás do exército
 		var zA := SZ + raio * 0.5 + 0.9; var dir := -1 if r.squadX > 0 else 1; var q := 0; var fx: bool = r.faixa != 0
-		for x in [["mago", "maga"], ["lanceiro", "lanceiro"]]: for i in r.aliados[x[0]]:
+		for x in [["mago", "maga"]]: for i in r.aliados[x[0]]:
 			var af: float = r.aliF[x[0]]; var px: float = r.squadX + dir * (minf(raio, 1.9) + 0.75) * (1 if fx or q % 2 == 0 else -1); var pz := zA + (q if fx else q / 2) * 1.1; q += 1
 			_tropa(x[1]).poe(px, 0, pz, 1.55, "anda" if ws else "bate" if af > 0 else "para", r.t * 1.4 if ws else 1 - af / 0.5 if af > 0 else r.t * 0.5 + i * 0.3, PI)
 	for i in 3:
