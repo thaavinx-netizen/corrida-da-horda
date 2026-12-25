@@ -29,10 +29,11 @@ func monta(j) -> void:
 	var At := get_node_or_null("/root/Atualiza"); if At: At.novidade.connect(func(_t): if menu: inicio())
 func pronto() -> void: aberto = true; carrega.queue_free(); J.inicio()
 
+const RETRATO := {besteiro = Vector3(-0.072, -0.123, 0.657), maga = Vector3(-0.021, 0.098, 0.820), artilheira = Vector3(-0.049, -0.049, 0.841), cacador = Vector3(-0.087, -0.057, 0.789)} # recorte de cada herói (centro x, centro y e altura do quadro), para todos ficarem com os pés e o topo na mesma linha
 func _fotografa() -> void: # retrato de cada herói para os cartões
 	for h in D.HEROIS:
 		var v := SubViewport.new(); v.size = Vector2i(270, 306); v.transparent_bg = true; v.own_world_3d = true; v.msaa_3d = Viewport.MSAA_4X; v.render_target_update_mode = SubViewport.UPDATE_ALWAYS; add_child(v)
-		var c := Camera3D.new(); c.fov = 26; v.add_child(c); c.look_at_from_position(Vector3(0, 1.05, 3.8), Vector3(0, 0.74, 0)); var m := Personagens.Multidao.new(v, h, false, false, 1); m.poe(0, 0, 0, 1, "para", 0.2, -0.35); m.manda(); fotos[h] = v
+		var c := Camera3D.new(); v.add_child(c); c.look_at_from_position(Vector3(0, 1.05, 3.8), Vector3(0, 0.74, 0)); var q: Vector3 = RETRATO[h] * 2 * tan(deg_to_rad(13)); c.set_frustum(q.z, Vector2(q.x, q.y), 1, 20); var m := Personagens.Multidao.new(v, h, false, false, 1); m.poe(0, 0, 0, 1, "para", 0.2, -0.35); m.manda(); fotos[h] = v
 func _retrato() -> void: # depois de trocar a roupa
 	for h in fotos: Personagens.veste(h, s.J.visuais[s.d.usa.cor].cor); fotos[h].render_target_update_mode = SubViewport.UPDATE_ONCE
 func foto(h: String, alto: float) -> TextureRect:
@@ -131,9 +132,10 @@ func inicio() -> void:
 			var b := Ui.cartao(Color("fffbe9") if sel else Color.WHITE if ab else Color("dfe4f0"), cor if sel else Color.TRANSPARENT, toque(func(): if ab: d.dif = i; s.grava(); inicio()), 5, 12); b[1].custom_minimum_size.y = 58
 			b[1].add_child(Ui.pilha([Ui.pilha([Ui.bola(cor, 13, cor), Ui.rotulo(X.nome, 20, Ui.TINTA if ab else Ui.CINZA)], 6, true), Ui.rotulo("Vença o " + D.DIFS[i - 1].nome if not ab else "Recorde " + D.num(d.rec[i]) if d.modo == "partida" and d.rec[i] else "%s, pontos ×%s" % [X.d, D.dec(X.pts).replace(",0", "")], 13, Ui.CINZA, true)], -4)); g.add_child(b[0])
 	var h: String = o.heroi if o.size() else d.heroi; var hs := Ui.pilha([], 8, true); baixo.add_child(hs); _retrato()
+	var letra := 14 if D.HEROIS.keys().all(func(k): return s.nome_de(k).length() < 11) else 12 # a mesma nos quatro, para os nomes ficarem na mesma linha
 	for k in D.HEROIS:
 		var b := Ui.cartao(Color("fffbe9") if k == h else Color("ffffffd9"), Ui.LARANJA if k == h else Color.TRANSPARENT, toque(func(): if o.is_empty(): d.heroi = k; s.grava(); inicio()), 2, 0); b[0].disabled = o.size() > 0 and k != h; b[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b[1].add_child(Ui.pilha([foto(k, 78), Ui.rotulo(s.nome_de(k), 14 if s.nome_de(k).length() < 10 else 12, Ui.TINTA, false, false, CENTRO)], -2)); hs.add_child(b[0])
+		b[1].add_child(Ui.pilha([foto(k, 78), Ui.rotulo(s.nome_de(k), letra, Ui.TINTA, false, false, CENTRO)], -2)); hs.add_child(b[0])
 	var H: Dictionary = D.HEROIS[h]; var lapis := Ui.botao("Dar nome", Color("ffffff"), 14, 36, toque(func(): _renomeia = h; abre("nome"))); lapis.size_flags_horizontal = Control.SIZE_SHRINK_END; lapis.size_flags_vertical = Control.SIZE_SHRINK_CENTER; lapis.custom_minimum_size.x = 82
 	baixo.add_child(Ui.quadro(escuro, Ui.pilha([Ui.pilha([Ui.rotulo("%s, a cada %d s" % [H.hab, H.cada], 16, Color("ffd23f"), false, true, CENTRO), Ui.rotulo(H.d, 14, Color.WHITE, true, true, CENTRO)], -2), lapis], 6, true), 12, 10, 3))
 	var M: Dictionary = d.meio; if M.size() and M.onda > 0 and M.get("voltas", 0) < 3 and D.HEROIS.has(M.heroi) and (M.modo != "diario" or M.dia == D.dia()): baixo.add_child(Ui.botao("Continuar da onda %d (%s pontos)" % [M.onda + 1, D.num(M.pontos)], Color("2b8a3e"), 18, 46, func(): J.som("botao"); J.continua()))
